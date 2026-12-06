@@ -1,0 +1,3 @@
+-- 02_load_data.sql : sample data. Each member adds >= 15 rows for their main tables,
+-- including awkward cases (see docs/solution.md and the odd-case list).
+-- Load order follows FK order in 01_schema.sql.
