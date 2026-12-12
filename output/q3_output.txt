@@ -1,0 +1,23 @@
+-- Q3: Recipes that use a given allergen, per version (allergen = 'Nuts')
+    recipe_name    | version_number | allergen_name 
+-------------------+----------------+---------------
+ Chocolate Biscuit |              2 | Nuts
+ Hazelnut Biscuit  |              1 | Nuts
+(2 rows)
+
+
+-- same query with 'Milk' (shows DISTINCT collapsing two milk ingredients per version)
+    recipe_name    | version_number | allergen_name 
+-------------------+----------------+---------------
+ Chocolate Biscuit |              1 | Milk
+ Chocolate Biscuit |              2 | Milk
+ Chocolate Biscuit |              3 | Milk
+ Vanilla Biscuit   |              1 | Milk
+(4 rows)
+
+
+-- same query with 'Peanuts' (allergen with no ingredient: no rows)
+ recipe_name | version_number | allergen_name 
+-------------+----------------+---------------
+(0 rows)
+

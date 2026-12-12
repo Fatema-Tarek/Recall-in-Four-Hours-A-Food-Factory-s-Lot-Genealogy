@@ -71,3 +71,29 @@ GROUP BY
     i.ingredient_name
 ORDER BY total_received DESC;
 
+
+
+-- =====================================================
+-- Q3 (project query 3, recipes and allergens):
+-- Recipes that use a given allergen, per version
+-- Change 'Nuts' to test another allergen.
+-- DISTINCT is needed: Chocolate Biscuit has two ingredients
+-- containing Milk (Cocoa Powder, Milk Powder), which would
+-- otherwise repeat the same version twice.
+-- =====================================================
+
+SELECT DISTINCT
+    r.recipe_name,
+    rv.version_number,
+    a.allergen_name
+FROM recipe r
+JOIN recipe_version rv
+    ON r.recipe_id = rv.recipe_id
+JOIN recipe_ingredient ri
+    ON rv.version_id = ri.version_id
+JOIN ingredient_allergen ia
+    ON ri.ingredient_id = ia.ingredient_id
+JOIN allergen a
+    ON ia.allergen_id = a.allergen_id
+WHERE a.allergen_name = 'Nuts'
+ORDER BY r.recipe_name, rv.version_number;

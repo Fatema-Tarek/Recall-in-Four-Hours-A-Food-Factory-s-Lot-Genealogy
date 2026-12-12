@@ -1,0 +1,38 @@
+== Fresh PostgreSQL database test, recipes and allergens module (16.16 (Ubuntu 16.16-0ubuntu0.24.04.1))
+== 1. 01_schema.sql, 02_load_data.sql
+OK: both scripts ran with no errors
+
+== 2. Row counts
+          t          | count 
+---------------------+-------
+ recipe              |     3
+ recipe_version      |     5
+ recipe_ingredient   |    19
+ allergen            |     5
+ ingredient_allergen |     5
+(5 rows)
+
+== 3. 03_queries.sql
+OK: all queries ran (Q3 results: output/q3_output.txt)
+
+== 4. Constraint tests (each ERROR line is the expected rejection)
+-- duplicate version number
+ERROR:  duplicate key value violates unique constraint "uq_recipe_version_number"
+-- effective_to before effective_from
+ERROR:  new row for relation "recipe_version" violates check constraint "chk_version_dates"
+-- overlapping version of same recipe
+ERROR:  conflicting key value violates exclusion constraint "ex_version_no_overlap"
+-- quantity 0
+ERROR:  new row for relation "recipe_ingredient" violates check constraint "chk_recipe_ingredient_quantity"
+-- bad unit
+ERROR:  new row for relation "recipe_ingredient" violates check constraint "chk_recipe_ingredient_unit"
+-- unknown ingredient (FK)
+ERROR:  insert or update on table "recipe_ingredient" violates foreign key constraint "fk_recipe_ingredient_ingredient"
+-- duplicate ingredient allergen link
+ERROR:  duplicate key value violates unique constraint "pk_ingredient_allergen"
+-- duplicate allergen name
+ERROR:  duplicate key value violates unique constraint "allergen_allergen_name_key"
+-- delete a referenced ingredient (RESTRICT)
+ERROR:  update or delete on table "ingredient" violates foreign key constraint "fk_lot_ingredient" on table "ingredient_lot"
+-- version without ingredient line (checked at COMMIT)
+ERROR:  Recipe version 9 must have at least one ingredient

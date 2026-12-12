@@ -1,0 +1,82 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="m2-erd" name="M2 ERD">
+    <mxGraphModel dx="1282" dy="918" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="recipe" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="124.84" width="289.71" x="40" y="77.22999999999999" as="geometry" />
+        </mxCell>
+        <mxCell id="recipeh" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="RECIPE" vertex="1">
+          <mxGeometry height="39.53" width="289.71" x="40" y="77.22" as="geometry" />
+        </mxCell>
+        <mxCell id="recipeb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; recipe_id : INTEGER&lt;br&gt;recipe_name : VARCHAR (unique)&lt;br&gt;description : TEXT" vertex="1">
+          <mxGeometry height="85.3" width="289.71" x="40" y="116.75" as="geometry" />
+        </mxCell>
+        <mxCell id="version" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="170.62" width="334.29" x="452.28" y="77.22" as="geometry" />
+        </mxCell>
+        <mxCell id="versionh" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="RECIPE_VERSION" vertex="1">
+          <mxGeometry height="39.53" width="334.29" x="452.28" y="77.22" as="geometry" />
+        </mxCell>
+        <mxCell id="versionb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; version_id : INTEGER&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; recipe_id : INTEGER&lt;br&gt;version_number : INTEGER&lt;br&gt;effective_from : DATE&lt;br&gt;effective_to : DATE" vertex="1">
+          <mxGeometry height="131.09" width="334.29" x="452.28" y="116.75" as="geometry" />
+        </mxCell>
+        <mxCell id="line" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="147.73" width="334.29" x="452.28" y="410.13" as="geometry" />
+        </mxCell>
+        <mxCell id="lineh" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="RECIPE_INGREDIENT" vertex="1">
+          <mxGeometry height="39.53" width="334.29" x="452.28" y="410.14" as="geometry" />
+        </mxCell>
+        <mxCell id="lineb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK, FK&lt;/b&gt; version_id : INTEGER&lt;br&gt;&lt;b&gt;PK, FK&lt;/b&gt; ingredient_id : INTEGER&lt;br&gt;quantity : DECIMAL&lt;br&gt;unit : VARCHAR" vertex="1">
+          <mxGeometry height="108.2" width="334.29" x="452.28" y="449.67" as="geometry" />
+        </mxCell>
+        <mxCell id="ingredient" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#888888;strokeWidth=2;dashed=1;" value="" vertex="1">
+          <mxGeometry height="124.84" width="289.71" x="40" y="430.94" as="geometry" />
+        </mxCell>
+        <mxCell id="ingredienth" parent="1" style="whiteSpace=wrap;html=1;fillColor=#E8E8E8;strokeColor=#888888;fontStyle=1;fontSize=16;fontColor=#555555;align=center;verticalAlign=middle;" value="INGREDIENT&amp;nbsp;" vertex="1">
+          <mxGeometry height="39.53" width="289.71" x="40" y="430.94" as="geometry" />
+        </mxCell>
+        <mxCell id="ingredientb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#888888;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; ingredient_id : INTEGER&lt;br&gt;ingredient_name : VARCHAR&lt;br&gt;unit_of_measure : VARCHAR" vertex="1">
+          <mxGeometry height="85.3" width="289.71" x="40" y="470.48" as="geometry" />
+        </mxCell>
+        <mxCell id="ia" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="101.96" width="334.29" x="40" y="743.04" as="geometry" />
+        </mxCell>
+        <mxCell id="iah" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="INGREDIENT_ALLERGEN" vertex="1">
+          <mxGeometry height="39.53" width="334.29" x="40" y="743.04" as="geometry" />
+        </mxCell>
+        <mxCell id="iab" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK, FK&lt;/b&gt; ingredient_id : INTEGER&lt;br&gt;&lt;b&gt;PK, FK&lt;/b&gt; allergen_id : INTEGER" vertex="1">
+          <mxGeometry height="62.42" width="334.29" x="40" y="782.58" as="geometry" />
+        </mxCell>
+        <mxCell id="allergen" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="101.96" width="289.71" x="530.29" y="743.04" as="geometry" />
+        </mxCell>
+        <mxCell id="allergenh" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="ALLERGEN" vertex="1">
+          <mxGeometry height="39.53" width="289.71" x="530.29" y="743.04" as="geometry" />
+        </mxCell>
+        <mxCell id="allergenb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; allergen_id : INTEGER&lt;br&gt;allergen_name : VARCHAR (unique)" vertex="1">
+          <mxGeometry height="62.42" width="289.71" x="530.29" y="782.58" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="recipe" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;endArrow=ERoneToMany;startArrow=ERmandOne;" target="version" value="has versions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="version" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;endArrow=ERoneToMany;startArrow=ERmandOne;" target="line" value="lists">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="ingredient" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;endArrow=ERzeroToMany;startArrow=ERmandOne;" target="line" value="is used in">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="ingredient" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;endArrow=ERzeroToMany;startArrow=ERmandOne;" target="ia" value="may contain">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="allergen" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;endArrow=ERzeroToMany;startArrow=ERmandOne;" target="ia" value="is contained in">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#173B65;" value="&amp;nbsp;RECIPES &amp;amp; ALLERGENS" vertex="1">
+          <mxGeometry height="41.61" width="579.43" x="100" y="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

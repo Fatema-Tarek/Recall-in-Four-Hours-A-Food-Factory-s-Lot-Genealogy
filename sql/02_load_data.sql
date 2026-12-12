@@ -92,3 +92,114 @@ VALUES
     (14, '2026-01-30', 65.000),
 
     (15, '2026-03-01', 90.000);
+
+
+-- Recipes and allergens data is loaded in one transaction: the 'at least one ingredient'
+-- check on recipe_version runs at COMMIT.
+BEGIN;
+
+
+-- =====================================
+-- 5. RECIPES
+-- =====================================
+
+INSERT INTO recipe
+    (recipe_name, description)
+VALUES
+    ('Chocolate Biscuit', 'Classic chocolate biscuit'),
+    ('Vanilla Biscuit', 'Plain vanilla biscuit, no nuts or cocoa'),
+    ('Hazelnut Biscuit', 'Biscuit with hazelnut pieces');
+
+
+-- =====================================
+-- 6. RECIPE VERSIONS (5 VERSIONS)
+-- Chocolate Biscuit has 3 versions: only v2 contains nuts.
+-- effective_to NULL = still the current version.
+-- =====================================
+
+INSERT INTO recipe_version
+    (recipe_id, version_number, effective_from, effective_to)
+SELECT r.recipe_id, v.version_number, v.effective_from::date, v.effective_to::date
+FROM (VALUES
+    ('Chocolate Biscuit', 1, '2026-01-01', '2026-03-31'),
+    ('Chocolate Biscuit', 2, '2026-04-01', '2026-06-30'),
+    ('Chocolate Biscuit', 3, '2026-07-01', NULL),
+    ('Vanilla Biscuit',   1, '2026-01-01', NULL),
+    ('Hazelnut Biscuit',  1, '2026-02-01', NULL)
+) AS v(recipe_name, version_number, effective_from, effective_to)
+JOIN recipe r ON r.recipe_name = v.recipe_name;
+
+
+-- =====================================
+-- 7. ALLERGENS (5 ALLERGENS)
+-- Peanuts is linked to no ingredient yet (allergen without ingredient).
+-- =====================================
+
+INSERT INTO allergen
+    (allergen_name)
+VALUES
+    ('Gluten'),
+    ('Milk'),
+    ('Nuts'),
+    ('Soy'),
+    ('Peanuts');
+
+
+-- =====================================
+-- 8. INGREDIENT ALLERGENS (5 LINKS)
+-- Cocoa Powder has two allergens; Sugar has none.
+-- =====================================
+
+INSERT INTO ingredient_allergen
+    (ingredient_id, allergen_id)
+SELECT i.ingredient_id, a.allergen_id
+FROM (VALUES
+    ('Flour',        'Gluten'),
+    ('Milk Powder',  'Milk'),
+    ('Hazelnuts',    'Nuts'),
+    ('Cocoa Powder', 'Milk'),
+    ('Cocoa Powder', 'Soy')
+) AS x(ingredient_name, allergen_name)
+JOIN ingredient i ON i.ingredient_name = x.ingredient_name
+JOIN allergen a   ON a.allergen_name = x.allergen_name;
+
+
+-- =====================================
+-- 9. RECIPE INGREDIENTS (19 LINES)
+-- Hazelnut Biscuit uses 500 g (not kg) of hazelnuts.
+-- =====================================
+
+INSERT INTO recipe_ingredient
+    (version_id, ingredient_id, quantity, unit)
+SELECT rv.version_id, i.ingredient_id, x.quantity, x.unit
+FROM (VALUES
+    ('Chocolate Biscuit', 1, 'Flour',        5.000, 'kg'),
+    ('Chocolate Biscuit', 1, 'Sugar',        2.000, 'kg'),
+    ('Chocolate Biscuit', 1, 'Cocoa Powder', 2.000, 'kg'),
+    ('Chocolate Biscuit', 1, 'Milk Powder',  1.000, 'kg'),
+
+    ('Chocolate Biscuit', 2, 'Flour',        5.000, 'kg'),
+    ('Chocolate Biscuit', 2, 'Sugar',        2.000, 'kg'),
+    ('Chocolate Biscuit', 2, 'Cocoa Powder', 2.000, 'kg'),
+    ('Chocolate Biscuit', 2, 'Milk Powder',  1.000, 'kg'),
+    ('Chocolate Biscuit', 2, 'Hazelnuts',    1.000, 'kg'),
+
+    ('Chocolate Biscuit', 3, 'Flour',        5.000, 'kg'),
+    ('Chocolate Biscuit', 3, 'Sugar',        2.000, 'kg'),
+    ('Chocolate Biscuit', 3, 'Cocoa Powder', 2.500, 'kg'),
+    ('Chocolate Biscuit', 3, 'Milk Powder',  1.000, 'kg'),
+
+    ('Vanilla Biscuit',   1, 'Flour',        5.000, 'kg'),
+    ('Vanilla Biscuit',   1, 'Sugar',        2.000, 'kg'),
+    ('Vanilla Biscuit',   1, 'Milk Powder',  1.500, 'kg'),
+
+    ('Hazelnut Biscuit',  1, 'Flour',        5.000, 'kg'),
+    ('Hazelnut Biscuit',  1, 'Sugar',        2.000, 'kg'),
+    ('Hazelnut Biscuit',  1, 'Hazelnuts',  500.000, 'g')
+) AS x(recipe_name, version_number, ingredient_name, quantity, unit)
+JOIN recipe r          ON r.recipe_name = x.recipe_name
+JOIN recipe_version rv ON rv.recipe_id = r.recipe_id
+                      AND rv.version_number = x.version_number
+JOIN ingredient i      ON i.ingredient_name = x.ingredient_name;
+
+COMMIT;

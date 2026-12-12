@@ -3,3 +3,4 @@ Anything from a tool, book or classmate goes here. The person listed must be abl
 
 | What | Source | Used in | Who can explain it |
 |---|---|---|---|
+| Claude (AI assistant): drafted the recipes and allergens DDL, sample data, Q3, Q8 draft, normalization walk-through, E-R diagram and entity definitions | AI tool, from the assignment guide and the project study notes | sql/*, docs/normalization.md, docs/recipes_allergens_solution.md, docs/er/recipes_allergens_ERD.* | Fatema |
