@@ -1,17 +1,58 @@
--- 01_schema.sql : DDL for all modules. Create order matters (FK dependencies).
--- Order: M1 + M2 first, then M3, then M4 + M5.
 
--- ===== M1: Suppliers and ingredient lots =====
--- TODO supplier, ingredient, ingredient_lot
+CREATE TABLE supplier (
+    supplier_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    supplier_name VARCHAR(100) NOT NULL,
+    phone VARCHAR(30),
+    email VARCHAR(254),
+    address TEXT
+);
 
--- ===== M2: Recipes and allergens =====
--- TODO allergen, recipe, recipe_version, recipe_ingredient, ingredient_allergen
 
--- ===== M3: Production =====
--- TODO production_batch, batch_lot_usage, batch_rework, pack
+CREATE TABLE ingredient (
+    ingredient_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    ingredient_name VARCHAR(100) NOT NULL UNIQUE,
+    unit_of_measure VARCHAR(20) NOT NULL
+);
 
--- ===== M4: Distribution =====
--- TODO distributor, pallet, pallet_pack, shipment, shipment_pallet
 
--- ===== M5: Recall and quarantine =====
--- TODO recall_event, quarantine_action
+
+-- Table 3: INGREDIENT_LOT
+
+CREATE TABLE ingredient_lot (
+    lot_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    supplier_id INTEGER NOT NULL,
+    ingredient_id INTEGER NOT NULL,
+    supplier_lot_code VARCHAR(100) NOT NULL,
+    manufacturing_date DATE NOT NULL,
+    expiry_date DATE NOT NULL,
+
+    CONSTRAINT fk_lot_supplier
+        FOREIGN KEY (supplier_id)
+        REFERENCES supplier(supplier_id),
+
+    CONSTRAINT fk_lot_ingredient
+        FOREIGN KEY (ingredient_id)
+        REFERENCES ingredient(ingredient_id),
+
+    CONSTRAINT chk_lot_dates
+		CHECK (
+    		expiry_date >= manufacturing_date
+		)
+);
+
+
+-- Table 4: LOT_RECEIPT
+
+CREATE TABLE lot_receipt (
+    receipt_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lot_id INTEGER NOT NULL,
+    receipt_date DATE NOT NULL,
+    received_quantity DECIMAL(12, 3) NOT NULL,
+
+    CONSTRAINT fk_receipt_lot
+        FOREIGN KEY (lot_id)
+        REFERENCES ingredient_lot(lot_id),
+
+    CONSTRAINT chk_received_quantity
+        CHECK (received_quantity > 0)
+);

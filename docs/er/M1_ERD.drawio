@@ -1,0 +1,58 @@
+<mxfile host="app.diagrams.net" agent="ChatGPT">
+  <diagram id="m1-erd" name="M1 ERD">
+    <mxGraphModel dx="1247" dy="884" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="supplier" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="190" width="250" x="70" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="supplierh" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="SUPPLIER" vertex="1">
+          <mxGeometry height="38" width="250" x="70" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="supplierb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; supplier_id : INTEGER&lt;br&gt;supplier_name : VARCHAR&lt;br&gt;phone : VARCHAR&lt;br&gt;email : VARCHAR&lt;br&gt;address : TEXT" vertex="1">
+          <mxGeometry height="152" width="250" x="70" y="148" as="geometry" />
+        </mxCell>
+        <mxCell id="ingredient" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="155" width="250" x="70" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="ingredienth" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="INGREDIENT" vertex="1">
+          <mxGeometry height="38" width="250" x="70" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="ingredientb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; ingredient_id : INTEGER&lt;br&gt;ingredient_name : VARCHAR&lt;br&gt;unit_of_measure : VARCHAR" vertex="1">
+          <mxGeometry height="117" width="250" x="70" y="458" as="geometry" />
+        </mxCell>
+        <mxCell id="lot" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="220" width="285" x="500" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="loth" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="INGREDIENT_LOT" vertex="1">
+          <mxGeometry height="38" width="285" x="500" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="lotb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; lot_id : INTEGER&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; supplier_id : INTEGER&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; ingredient_id : INTEGER&lt;br&gt;supplier_lot_code : VARCHAR&lt;br&gt;manufacturing_date : DATE&lt;br&gt;expiry_date : DATE" vertex="1">
+          <mxGeometry height="182" width="285" x="500" y="288" as="geometry" />
+        </mxCell>
+        <mxCell id="receipt" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="175" width="245" x="920" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="receipth" parent="1" style="whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#4A6FA5;fontStyle=1;fontSize=16;fontColor=#173B65;align=center;verticalAlign=middle;" value="LOT_RECEIPT" vertex="1">
+          <mxGeometry height="38" width="245" x="920" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="receiptb" parent="1" style="whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A6FA5;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingTop=8;" value="&lt;b&gt;PK&lt;/b&gt; receipt_id : INTEGER&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; lot_id : INTEGER&lt;br&gt;receipt_date : DATE&lt;br&gt;received_quantity : DECIMAL" vertex="1">
+          <mxGeometry height="137" width="245" x="920" y="313" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="supplier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endArrow=ERzeroToMany;startArrow=ERmandOne;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;" target="lot" value="provides">
+          <mxGeometry relative="1" x="0.003" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="ingredient" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endArrow=ERzeroToMany;startArrow=ERmandOne;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;" target="lot" value="identifies">
+          <mxGeometry relative="1" x="0.0016" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="lot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#52677F;strokeWidth=2;endArrow=ERoneToMany;startArrow=ERmandOne;endFill=0;startFill=0;fontSize=12;labelBackgroundColor=#FFFFFF;" target="receipt" value="has receipts">
+          <mxGeometry relative="1" x="0.0036" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#173B65;" value="MEMBER 1 — SUPPLIERS &amp; INGREDIENT LOTS" vertex="1">
+          <mxGeometry height="40" width="650" x="260" y="35" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
