@@ -1,0 +1,12 @@
+ distributor_name  |    phone    |     shop     | shipment_code | ship_date  |   pallets    | affected_packs 
+-------------------+-------------+--------------+---------------+------------+--------------+----------------
+ Delta Trade       | 01102222222 | Delta Mart   | SH-002        | 2026-02-06 | PL-02        |              3
+ Nile Distribution | 01101111111 | City Market  | SH-001        | 2026-02-04 | PL-01        |              3
+ Nile Distribution | 01101111111 | Green Grocer | SH-003        | 2026-02-08 | PL-04        |              2
+ Upper Egypt Foods | 01103333333 | Nile Corner  | SH-004        | 2026-02-12 | PL-03, PL-04 |              3
+(4 rows)
+
+ pack_code | pallet_code 
+-----------+-------------
+(0 rows)
+
