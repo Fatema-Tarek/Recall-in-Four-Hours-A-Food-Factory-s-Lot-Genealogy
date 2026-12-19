@@ -1,0 +1,55 @@
+ distributor_name  | distributor_phone | shipment_code | ship_date  | affected_packs 
+-------------------+-------------------+---------------+------------+----------------
+ Delta Trade       | 01102222222       | SH-002        | 2026-02-06 |              3
+ Nile Distribution | 01101111111       | SH-001        | 2026-02-04 |              3
+ Nile Distribution | 01101111111       | SH-003        | 2026-02-08 |              2
+ Upper Egypt Foods | 01103333333       | SH-004        | 2026-02-12 |              3
+(4 rows)
+
+ pallet_code 
+-------------
+ PL-01
+ PL-02
+ PL-03
+ PL-04
+(4 rows)
+
+ lot_id | supplier_lot_code | ingredient_name 
+--------+-------------------+-----------------
+      1 | FL-001            | Flour
+      3 | FL-001            | Flour
+      5 | SU-001            | Sugar
+     11 | MP-001            | Milk Powder
+     14 | HZ-001            | Hazelnuts
+(5 rows)
+
+ problem | lot_id | t | id 
+---------+--------+---+----
+(0 rows)
+
+ distributor_name  | notice_status | attempts 
+-------------------+---------------+----------
+ Delta Trade       | ACKNOWLEDGED  |        1
+ Nile Distribution | ACKNOWLEDGED  |        1
+ Upper Egypt Foods | SENT          |        2
+(3 rows)
+
+ quarantine_id | placed_date | released_date | pack_code  | shipment_code | ship_date  
+---------------+-------------+---------------+------------+---------------+------------
+             2 | 2026-08-04  | 2026-08-20    | P-B-013-01 | SH-014        | 2026-08-06
+             2 | 2026-08-04  | 2026-08-20    | P-B-013-02 | SH-014        | 2026-08-06
+             2 | 2026-08-04  | 2026-08-20    | P-B-013-03 | SH-014        | 2026-08-06
+             2 | 2026-08-04  | 2026-08-20    | P-B-014-01 | SH-015        | 2026-08-13
+             2 | 2026-08-04  | 2026-08-20    | P-B-014-02 | SH-015        | 2026-08-13
+             2 | 2026-08-04  | 2026-08-20    | P-B-014-03 | SH-015        | 2026-08-13
+(6 rows)
+
+NOTICE:  PASS F1: Recall 2: cannot go from CLOSED to TRACED
+NOTICE:  PASS F2: Recall 1: a distributor has not confirmed yet
+NOTICE:  PASS F3: Recall 3: cannot go from OPENED to NOTIFIED
+NOTICE:  PASS F4: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
+NOTICE:  PASS F5: duplicate key value violates unique constraint "uq_link_event"
+NOTICE:  PASS F6: new row for relation "genealogy_link" violates check constraint "chk_link_edge"
+NOTICE:  PASS F7: new row for relation "recall_notice" violates check constraint "chk_notice_sent"
+DO
+INSERT 0 0

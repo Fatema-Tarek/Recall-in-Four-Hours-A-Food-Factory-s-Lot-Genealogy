@@ -58,6 +58,14 @@ This is hard because the real flow is not a straight line:
 - Quarantine placed after shipment and released later
 - Different units (kg and g)
  
+## System design
+
+Beyond the database, we designed how the factory's database would become a real application, without writing code. The design splits the system into six services by business area (Procurement, Recipe & Allergen, Production, Distribution, Traceability, Recall & Quality), each owning its own tables and database, behind one API Gateway, with a RabbitMQ message broker for events. Its central idea is that Traceability keeps a read-only copy of the genealogy (`genealogy_link`, built from events), so a recall trace is one fast query that still works when another service is down.
+
+The document covers the services and table ownership, the architecture diagram, how the forward trace is answered, six design patterns (API Gateway, Database per Service, Publish-Subscribe, Composite, Strategy, State), the critical recall flow and what happens when a service is down, security roles, and the assumptions. All diagrams are draw.io files, exported as .png.
+
+Everything is in `system_design/`: start with `system_design/README.md` and `system_design/System_Design.docx`. The tables the design adds to the core schema (`recall_event`, `quarantine_action`, `recall_notice`, `genealogy_link`) are written and tested in `system_design/sql/`.
+
 ## Repository layout
  
 ```
@@ -71,6 +79,7 @@ food-factory-lot-genealogy/
 |   |-- change_request_template.md  impact template for new business rules
 |   |-- sources.md                  references
 |   `-- er/                         conceptual and logical diagrams
+|-- system_design/                  system-design document, diagrams, tested SQL
 |-- sql/
 |   |-- 01_schema.sql               DDL with keys and constraints
 |   |-- 02_load_data.sql            sample data
