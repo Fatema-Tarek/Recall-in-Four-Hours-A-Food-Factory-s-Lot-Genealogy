@@ -1,7 +1,21 @@
-Fresh-database run, 2026-12-20 on PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu
+Fresh-database runs: every run starts on an empty database with ON_ERROR_STOP=1.
 Order: 01_schema.sql -> 02_load_data.sql -> 03_queries.sql
 
+Run 1 - 2026-12-20 - PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu
 >>> 01_schema.sql
 OK
 >>> 02_load_data.sql
 OK
+
+Run 2 - 2026-12-20 - PostgreSQL 16.16 (Ubuntu 16.16-1~20261219.0604.gc861eabcd2f.pgdg22.04+1) on x86_64-pc-linux-gnu
+Commands:
+    createdb foodfactory
+    psql -v ON_ERROR_STOP=1 foodfactory -f sql/01_schema.sql
+    psql -v ON_ERROR_STOP=1 foodfactory -f sql/02_load_data.sql
+    psql -v ON_ERROR_STOP=1 foodfactory -f sql/03_queries.sql > output/03_queries_output.txt 2>&1
+>>> 01_schema.sql
+OK
+>>> 02_load_data.sql
+OK
+>>> 03_queries.sql
+OK - 12 queries, 10 constraint tests (T1-T10), every test printed PASS, no FAIL

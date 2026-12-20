@@ -1,6 +1,6 @@
 
 ########## PART A: REQUIRED QUERIES ##########
-================ Q1  FORWARD TRACE: pallets containing flour from lot L ================
+================ Q1 FORWARD TRACE: pallets containing flour from lot L ================
  pallet_code | batch_code | reached_via_rework_steps | still_on_this_pallet 
 -------------+------------+--------------------------+----------------------
  PL-06       | B-005      |                        0 | t
@@ -12,7 +12,8 @@
  PL-13       | B-012      |                        0 | t
 (7 rows)
 
-================ Q2  BACKWARD TRACE: all lots that went into pack P ================
+
+================ Q2 BACKWARD TRACE: all lots that went into pack P ================
  lot_id | supplier_lot_code | ingredient_name |  supplier_name   | used_in_batch |         how         
 --------+-------------------+-----------------+------------------+---------------+---------------------
       1 | FL-001            | Flour           | Alpha Foods      | B-003         | direct
@@ -27,14 +28,16 @@
       5 | SU-001            | Sugar           | Alpha Foods      | B-001         | via rework (2 step)
 (10 rows)
 
-================ Q3  Recipes that use a given allergen, per version ================
+
+================ Q3 Recipes that use a given allergen, per version ================
     recipe_name    | version_number | effective_from | effective_to | allergen_name 
 -------------------+----------------+----------------+--------------+---------------
  Chocolate Biscuit |              2 | 2026-04-01     | 2026-06-30   | Nuts
  Hazelnut Biscuit  |              1 | 2026-02-01     |              | Nuts
 (2 rows)
 
-================ Q4  Total rework quantity per batch (in and out) ================
+
+================ Q4 Total rework quantity per batch (in and out) ================
  batch_code | production_date | rework_in_kg | rework_out_kg 
 ------------+-----------------+--------------+---------------
  B-001      | 2026-02-02      |            0 |         8.000
@@ -56,7 +59,7 @@
 
 
 ########## PART B: RECALL, QUARANTINE AND TRACEABILITY ##########
-================ Q5  RECALL REPORT for lot L: distributors, shops, shipments ================
+================ Q5 RECALL REPORT for lot L: distributors, shops, shipments ================
  distributor_name  |        shop         | shipment_code | ship_date  | packs_affected 
 -------------------+---------------------+---------------+------------+----------------
  Red Sea Supply    | Sea Shop            | SH-006        | 2026-03-15 |              3
@@ -69,7 +72,8 @@
  Delta Trade       | (distributor stock) | SH-014        | 2026-08-06 |              1
 (8 rows)
 
-================ Q6  Recall status: distributors to notify and their notice state ================
+
+================ Q6 Recall status: distributors to notify and their notice state ================
  distributor_name  |    phone    | channel | notice_status | attempts |       sent_at       |   acknowledged_at   
 -------------------+-------------+---------+---------------+----------+---------------------+---------------------
  Delta Trade       | 01102222222 | SMS     | ACKNOWLEDGED  |        1 | 2026-02-20 10:05:00 | 2026-02-20 11:15:00
@@ -77,7 +81,8 @@
  Upper Egypt Foods | 01103333333 | SMS     | SENT          |        2 | 2026-02-20 10:20:00 | 
 (3 rows)
 
-================ Q7  Goods that SHIPPED WHILE IN QUARANTINE ================
+
+================ Q7 Goods that SHIPPED WHILE IN QUARANTINE ================
  quarantine_id | placed_date | released_date | pack_code  | shipment_code | ship_date  
 ---------------+-------------+---------------+------------+---------------+------------
              2 | 2026-08-04  | 2026-08-20    | P-B-013-01 | SH-014        | 2026-08-06
@@ -88,7 +93,8 @@
              2 | 2026-08-04  | 2026-08-20    | P-B-014-03 | SH-015        | 2026-08-13
 (6 rows)
 
-================ Q8  Quarantine register: what is held, and since when ================
+
+================ Q8 Quarantine register: what is held, and since when ================
  quarantine_id |  held_item   |                  reason                  | placed_date |  released  | linked_recall 
 ---------------+--------------+------------------------------------------+-------------+------------+---------------
              1 | LOT FL-001   | Recall of supplier lot FL-001            | 2026-02-20  | 2026-03-02 | recall 1
@@ -96,7 +102,8 @@
              3 | PALLET PL-15 | Damaged wrapping, waiting for inspection | 2026-09-05  | still held | -
 (3 rows)
 
-================ Q9  Mass balance per lot: received vs used vs remaining (kg) ================
+
+================ Q9 Mass balance per lot: received vs used vs remaining (kg) ================
  lot_id | supplier_lot_code | ingredient_name | received_kg | used_kg | remaining_kg |    note    
 --------+-------------------+-----------------+-------------+---------+--------------+------------
       1 | FL-001            | Flour           |     150.000 | 130.000 |       20.000 | 
@@ -169,6 +176,7 @@
  P-B-015-03 | Gluten, Milk, Soy       | Nuts
 (46 rows)
 
+
 ================ Q11 Mixed pallets: packs from more than one batch on a pallet now ================
  pallet_code | batches | batch_codes  
 -------------+---------+--------------
@@ -177,14 +185,24 @@
 (2 rows)
 
 
+================ Q12 Top supplier by number of affected pallets ================
+  supplier_name   | affected_pallets 
+------------------+------------------
+ Alpha Foods      |               10
+ Fresh Supplies   |                9
+ Beta Ingredients |                8
+(3 rows)
+
+
 ########## PART D: CONSTRAINT TESTS (every test must print PASS) ##########
-psql:03_queries.sql:329: NOTICE:  PASS T1 pack on two pallets at once: duplicate key value violates unique constraint "uq_pack_current_pallet"
-psql:03_queries.sql:329: NOTICE:  PASS T2 shipped before put on pallet: Pack 44 cannot be shipped (2026-02-04) before it was palletized
-psql:03_queries.sql:329: NOTICE:  PASS T3 pack on a shipment that does not carry its pallet: insert or update on table "pallet_pack" violates foreign key constraint "fk_pallet_pack_shipment"
-psql:03_queries.sql:329: NOTICE:  PASS T4 batch reworked into itself: new row for relation "batch_rework" violates check constraint "chk_rework_not_self"
-psql:03_queries.sql:329: NOTICE:  PASS T5 rework into an earlier batch: Rework date 2026-02-05 must be between source batch date 2026-02-05 and target batch date 2026-02-02
-psql:03_queries.sql:329: NOTICE:  PASS T6 lot used beyond what was received: Lot 4: usage would exceed the quantity received by 2026-02-02
-psql:03_queries.sql:329: NOTICE:  PASS T7 closed recall reopened: Recall 2: cannot go from CLOSED to TRACED
-psql:03_queries.sql:329: NOTICE:  PASS T8 recall closed before every distributor confirmed: Recall 1: a distributor has not confirmed yet
-psql:03_queries.sql:329: NOTICE:  PASS T9 quarantine with two targets: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
+psql:sql/03_queries.sql:388: NOTICE:  PASS T1 pack on two pallets at once: duplicate key value violates unique constraint "uq_pack_current_pallet"
+psql:sql/03_queries.sql:388: NOTICE:  PASS T2 shipped before put on pallet: Pack 44 cannot be shipped (2026-02-04) before it was palletized
+psql:sql/03_queries.sql:388: NOTICE:  PASS T3 pack on a shipment that does not carry its pallet: insert or update on table "pallet_pack" violates foreign key constraint "fk_pallet_pack_shipment"
+psql:sql/03_queries.sql:388: NOTICE:  PASS T4 batch reworked into itself: new row for relation "batch_rework" violates check constraint "chk_rework_not_self"
+psql:sql/03_queries.sql:388: NOTICE:  PASS T5 rework into an earlier batch: Rework date 2026-02-05 must be between source batch date 2026-02-05 and target batch date 2026-02-02
+psql:sql/03_queries.sql:388: NOTICE:  PASS T6 lot used beyond what was received: Lot 4: usage would exceed the quantity received by 2026-02-02
+psql:sql/03_queries.sql:388: NOTICE:  PASS T7 closed recall reopened: Recall 2: cannot go from CLOSED to TRACED
+psql:sql/03_queries.sql:388: NOTICE:  PASS T8 recall closed before every distributor confirmed: Recall 1: a distributor has not confirmed yet
+psql:sql/03_queries.sql:388: NOTICE:  PASS T9 quarantine with two targets: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
+psql:sql/03_queries.sql:388: NOTICE:  PASS T10 rework cycle on the same day: Rework 17 -> 16 is refused: batch 16 can already reach batch 17 through rework
 DO
