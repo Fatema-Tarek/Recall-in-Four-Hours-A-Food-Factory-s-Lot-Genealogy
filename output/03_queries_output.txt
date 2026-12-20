@@ -1,0 +1,190 @@
+
+########## PART A: REQUIRED QUERIES ##########
+================ Q1  FORWARD TRACE: pallets containing flour from lot L ================
+ pallet_code | batch_code | reached_via_rework_steps | still_on_this_pallet 
+-------------+------------+--------------------------+----------------------
+ PL-06       | B-005      |                        0 | t
+ PL-07       | B-007      |                        0 | t
+ PL-08       | B-008      |                        1 | t
+ PL-09       | B-009      |                        1 | t
+ PL-10       | B-010      |                        0 | t
+ PL-12       | B-012      |                        0 | t
+ PL-13       | B-012      |                        0 | t
+(7 rows)
+
+================ Q2  BACKWARD TRACE: all lots that went into pack P ================
+ lot_id | supplier_lot_code | ingredient_name |  supplier_name   | used_in_batch |         how         
+--------+-------------------+-----------------+------------------+---------------+---------------------
+      1 | FL-001            | Flour           | Alpha Foods      | B-003         | direct
+      3 | FL-001            | Flour           | Beta Ingredients | B-003         | direct
+     11 | MP-001            | Milk Powder     | Alpha Foods      | B-003         | direct
+      5 | SU-001            | Sugar           | Alpha Foods      | B-003         | direct
+      1 | FL-001            | Flour           | Alpha Foods      | B-002         | via rework (1 step)
+     11 | MP-001            | Milk Powder     | Alpha Foods      | B-002         | via rework (1 step)
+      5 | SU-001            | Sugar           | Alpha Foods      | B-002         | via rework (1 step)
+      1 | FL-001            | Flour           | Alpha Foods      | B-001         | via rework (2 step)
+     14 | HZ-001            | Hazelnuts       | Alpha Foods      | B-001         | via rework (2 step)
+      5 | SU-001            | Sugar           | Alpha Foods      | B-001         | via rework (2 step)
+(10 rows)
+
+================ Q3  Recipes that use a given allergen, per version ================
+    recipe_name    | version_number | effective_from | effective_to | allergen_name 
+-------------------+----------------+----------------+--------------+---------------
+ Chocolate Biscuit |              2 | 2026-04-01     | 2026-06-30   | Nuts
+ Hazelnut Biscuit  |              1 | 2026-02-01     |              | Nuts
+(2 rows)
+
+================ Q4  Total rework quantity per batch (in and out) ================
+ batch_code | production_date | rework_in_kg | rework_out_kg 
+------------+-----------------+--------------+---------------
+ B-001      | 2026-02-02      |            0 |         8.000
+ B-002      | 2026-02-03      |        8.000 |         5.000
+ B-003      | 2026-02-05      |        5.000 |             0
+ B-004      | 2026-02-10      |            0 |             0
+ B-005      | 2026-03-10      |            0 |             0
+ B-006      | 2026-03-20      |            0 |             0
+ B-007      | 2026-04-02      |            0 |        10.000
+ B-008      | 2026-04-15      |        6.000 |             0
+ B-009      | 2026-04-20      |        4.000 |             0
+ B-010      | 2026-07-06      |            0 |             0
+ B-011      | 2026-07-15      |            0 |             0
+ B-012      | 2026-07-20      |            0 |             0
+ B-013      | 2026-08-03      |            0 |         3.000
+ B-014      | 2026-08-10      |        3.000 |         2.000
+ B-015      | 2026-09-01      |        2.000 |             0
+(15 rows)
+
+
+########## PART B: RECALL, QUARANTINE AND TRACEABILITY ##########
+================ Q5  RECALL REPORT for lot L: distributors, shops, shipments ================
+ distributor_name  |        shop         | shipment_code | ship_date  | packs_affected 
+-------------------+---------------------+---------------+------------+----------------
+ Red Sea Supply    | Sea Shop            | SH-006        | 2026-03-15 |              3
+ Nile Distribution | City Market         | SH-007        | 2026-04-05 |              2
+ Delta Trade       | City Market         | SH-008        | 2026-04-09 |              2
+ Upper Egypt Foods | (distributor stock) | SH-009        | 2026-04-18 |              3
+ Red Sea Supply    | Sea Shop            | SH-010        | 2026-04-24 |              3
+ Nile Distribution | Green Grocer        | SH-011        | 2026-07-09 |              3
+ Upper Egypt Foods | Nile Corner         | SH-013        | 2026-07-23 |              2
+ Delta Trade       | (distributor stock) | SH-014        | 2026-08-06 |              1
+(8 rows)
+
+================ Q6  Recall status: distributors to notify and their notice state ================
+ distributor_name  |    phone    | channel | notice_status | attempts |       sent_at       |   acknowledged_at   
+-------------------+-------------+---------+---------------+----------+---------------------+---------------------
+ Delta Trade       | 01102222222 | SMS     | ACKNOWLEDGED  |        1 | 2026-02-20 10:05:00 | 2026-02-20 11:15:00
+ Nile Distribution | 01101111111 | SMS     | ACKNOWLEDGED  |        1 | 2026-02-20 10:05:00 | 2026-02-20 10:40:00
+ Upper Egypt Foods | 01103333333 | SMS     | SENT          |        2 | 2026-02-20 10:20:00 | 
+(3 rows)
+
+================ Q7  Goods that SHIPPED WHILE IN QUARANTINE ================
+ quarantine_id | placed_date | released_date | pack_code  | shipment_code | ship_date  
+---------------+-------------+---------------+------------+---------------+------------
+             2 | 2026-08-04  | 2026-08-20    | P-B-013-01 | SH-014        | 2026-08-06
+             2 | 2026-08-04  | 2026-08-20    | P-B-013-02 | SH-014        | 2026-08-06
+             2 | 2026-08-04  | 2026-08-20    | P-B-013-03 | SH-014        | 2026-08-06
+             2 | 2026-08-04  | 2026-08-20    | P-B-014-01 | SH-015        | 2026-08-13
+             2 | 2026-08-04  | 2026-08-20    | P-B-014-02 | SH-015        | 2026-08-13
+             2 | 2026-08-04  | 2026-08-20    | P-B-014-03 | SH-015        | 2026-08-13
+(6 rows)
+
+================ Q8  Quarantine register: what is held, and since when ================
+ quarantine_id |  held_item   |                  reason                  | placed_date |  released  | linked_recall 
+---------------+--------------+------------------------------------------+-------------+------------+---------------
+             1 | LOT FL-001   | Recall of supplier lot FL-001            | 2026-02-20  | 2026-03-02 | recall 1
+             2 | BATCH B-013  | Metal detector alarm on dough line       | 2026-08-04  | 2026-08-20 | -
+             3 | PALLET PL-15 | Damaged wrapping, waiting for inspection | 2026-09-05  | still held | -
+(3 rows)
+
+================ Q9  Mass balance per lot: received vs used vs remaining (kg) ================
+ lot_id | supplier_lot_code | ingredient_name | received_kg | used_kg | remaining_kg |    note    
+--------+-------------------+-----------------+-------------+---------+--------------+------------
+      1 | FL-001            | Flour           |     150.000 | 130.000 |       20.000 | 
+      2 | FL-002            | Flour           |     120.000 | 110.000 |       10.000 | 
+      3 | FL-001            | Flour           |     275.000 | 240.000 |       35.000 | 
+      4 | FL-003            | Flour           |     150.000 | 150.000 |        0.000 | 
+      5 | SU-001            | Sugar           |     150.000 |  80.000 |       70.000 | 
+      6 | SU-002            | Sugar           |     110.000 | 100.000 |       10.000 | 
+      7 | SU-003            | Sugar           |     130.000 | 120.000 |       10.000 | 
+      8 | CO-001            | Cocoa Powder    |     120.000 |  60.000 |       60.000 | 
+      9 | CO-002            | Cocoa Powder    |      95.000 |  40.000 |       55.000 | 
+     10 | CO-003            | Cocoa Powder    |     105.000 |  75.000 |       30.000 | 
+     11 | MP-001            | Milk Powder     |      70.000 |  70.000 |        0.000 | 
+     12 | MP-002            | Milk Powder     |     120.000 |   0.000 |      120.000 | never used
+     13 | MP-003            | Milk Powder     |     100.000 |  70.000 |       30.000 | 
+     14 | HZ-001            | Hazelnuts       |      65.000 |   5.000 |       60.000 | 
+     15 | HZ-002            | Hazelnuts       |      90.000 |  28.000 |       62.000 | 
+(15 rows)
+
+
+########## PART C: SUPPORTING QUERIES PER AREA ##########
+================ Q10 Allergens per pack, own recipe + inherited through rework ================
+ pack_code  |       own_recipe        | inherited_via_rework 
+------------+-------------------------+----------------------
+ P-B-001-01 | Gluten, Nuts            | 
+ P-B-001-02 | Gluten, Nuts            | 
+ P-B-001-03 | Gluten, Nuts            | 
+ P-B-001-04 | Gluten, Nuts            | 
+ P-B-002-01 | Gluten, Milk            | Nuts
+ P-B-002-02 | Gluten, Milk            | Nuts
+ P-B-002-03 | Gluten, Milk            | Nuts
+ P-B-002-04 | Gluten, Milk            | Nuts
+ P-B-003-01 | Gluten, Milk            | Nuts
+ P-B-003-02 | Gluten, Milk            | Nuts
+ P-B-003-03 | Gluten, Milk            | Nuts
+ P-B-004-01 | Gluten, Milk, Soy       | 
+ P-B-004-02 | Gluten, Milk, Soy       | 
+ P-B-004-03 | Gluten, Milk, Soy       | 
+ P-B-004-04 | Gluten, Milk, Soy       | 
+ P-B-005-01 | Gluten, Milk, Soy       | 
+ P-B-005-02 | Gluten, Milk, Soy       | 
+ P-B-005-03 | Gluten, Milk, Soy       | 
+ P-B-007-01 | Gluten, Milk, Nuts, Soy | 
+ P-B-007-02 | Gluten, Milk, Nuts, Soy | 
+ P-B-007-03 | Gluten, Milk, Nuts, Soy | 
+ P-B-007-04 | Gluten, Milk, Nuts, Soy | 
+ P-B-008-01 | Gluten, Milk, Nuts, Soy | 
+ P-B-008-02 | Gluten, Milk, Nuts, Soy | 
+ P-B-008-03 | Gluten, Milk, Nuts, Soy | 
+ P-B-009-01 | Gluten, Milk            | Nuts, Soy
+ P-B-009-02 | Gluten, Milk            | Nuts, Soy
+ P-B-009-03 | Gluten, Milk            | Nuts, Soy
+ P-B-010-01 | Gluten, Milk, Soy       | 
+ P-B-010-02 | Gluten, Milk, Soy       | 
+ P-B-010-03 | Gluten, Milk, Soy       | 
+ P-B-011-01 | Gluten, Milk, Soy       | 
+ P-B-011-02 | Gluten, Milk, Soy       | 
+ P-B-011-03 | Gluten, Milk, Soy       | 
+ P-B-012-01 | Gluten, Milk            | 
+ P-B-012-02 | Gluten, Milk            | 
+ P-B-012-03 | Gluten, Milk            | 
+ P-B-013-01 | Gluten, Nuts            | 
+ P-B-013-02 | Gluten, Nuts            | 
+ P-B-013-03 | Gluten, Nuts            | 
+ P-B-014-01 | Gluten, Nuts            | 
+ P-B-014-02 | Gluten, Nuts            | 
+ P-B-014-03 | Gluten, Nuts            | 
+ P-B-015-01 | Gluten, Milk, Soy       | Nuts
+ P-B-015-02 | Gluten, Milk, Soy       | Nuts
+ P-B-015-03 | Gluten, Milk, Soy       | Nuts
+(46 rows)
+
+================ Q11 Mixed pallets: packs from more than one batch on a pallet now ================
+ pallet_code | batches | batch_codes  
+-------------+---------+--------------
+ PL-02       |       2 | B-001, B-002
+ PL-13       |       2 | B-012, B-013
+(2 rows)
+
+
+########## PART D: CONSTRAINT TESTS (every test must print PASS) ##########
+psql:03_queries.sql:329: NOTICE:  PASS T1 pack on two pallets at once: duplicate key value violates unique constraint "uq_pack_current_pallet"
+psql:03_queries.sql:329: NOTICE:  PASS T2 shipped before put on pallet: Pack 44 cannot be shipped (2026-02-04) before it was palletized
+psql:03_queries.sql:329: NOTICE:  PASS T3 pack on a shipment that does not carry its pallet: insert or update on table "pallet_pack" violates foreign key constraint "fk_pallet_pack_shipment"
+psql:03_queries.sql:329: NOTICE:  PASS T4 batch reworked into itself: new row for relation "batch_rework" violates check constraint "chk_rework_not_self"
+psql:03_queries.sql:329: NOTICE:  PASS T5 rework into an earlier batch: Rework date 2026-02-05 must be between source batch date 2026-02-05 and target batch date 2026-02-02
+psql:03_queries.sql:329: NOTICE:  PASS T6 lot used beyond what was received: Lot 4: usage would exceed the quantity received by 2026-02-02
+psql:03_queries.sql:329: NOTICE:  PASS T7 closed recall reopened: Recall 2: cannot go from CLOSED to TRACED
+psql:03_queries.sql:329: NOTICE:  PASS T8 recall closed before every distributor confirmed: Recall 1: a distributor has not confirmed yet
+psql:03_queries.sql:329: NOTICE:  PASS T9 quarantine with two targets: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
+DO

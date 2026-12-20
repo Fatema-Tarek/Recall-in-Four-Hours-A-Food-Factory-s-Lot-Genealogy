@@ -154,7 +154,7 @@ All foreign keys use `ON DELETE RESTRICT`: recipe history and allergen links are
 3. One ingredient appears at most once in a recipe version.
 4. Allergens belong to ingredients; recipe version allergens are derived from the ingredients of that version (Q13).
 5. Lot-specific cross-contamination is out of scope (Q13).
-6. Allergens inherited through reworked dough come from the source batches' recipe versions, found through the rework links of M3 (Q7, Q13). This is needed for Q8.
+6. Allergens inherited through reworked dough come from the source batches' recipe versions, found through the rework links of M3 (Q7, Q13). This is needed for Q10 (allergens per pack).
 7. Quantities are in kg, with g allowed on a recipe line (Q5 and the "kg and g" case in the README).
 8. Versions of one recipe must not overlap in time. This is enforced by the exclusion constraint `ex_version_no_overlap` (needs the `btree_gist` extension).
 9. An ingredient with no row in INGREDIENT_ALLERGEN has no allergen (for example Sugar).

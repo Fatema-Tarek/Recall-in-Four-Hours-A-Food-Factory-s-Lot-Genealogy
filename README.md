@@ -25,7 +25,7 @@ This is hard because the real flow is not a straight line:
 5. **Record recall and quarantine as events with dates**, so we can find items shipped after their quarantine date and items released later.
 6. **Prove it with data and queries.** Sample data includes awkward cases (see below), and the queries answer the traceability questions on that data.
  
-### Core entities (draft)
+### Core entities
  
 | Area | Tables |
 |------|--------|
@@ -33,19 +33,26 @@ This is hard because the real flow is not a straight line:
 | Recipes and allergens | recipe, recipe_version, recipe_ingredient, allergen, ingredient_allergen |
 | Production | production_batch, batch_lot_usage, batch_rework, pack |
 | Distribution | distributor, pallet, pallet_pack, shipment, shipment_pallet |
-| Recall and quarantine | recall_event, quarantine_action |
+| Distribution (shops) | shop |
+| Recall and quarantine | recall_event, quarantine_action, recall_notice |
  
-### Queries the database answers
- 
+### Queries the database answers (`sql/03_queries.sql`)
+
+Required for Idea 1:
 1. Forward trace: all pallets containing flour from lot L, including through rework chains
 2. Backward trace: all lots that went into pack P, including via rework
 3. Recipes that use a given allergen, per version
 4. Total rework quantity per batch
-5. Recall report: distributors and shipments affected by a supplier lot
-6. Quarantined lots or packs that were still shipped after the quarantine date
-7. Mass balance per lot: received vs consumed vs remaining
-8. Allergens per pack through recipe version, including those inherited from reworked dough
- 
+
+Recall, quarantine and traceability:
+5. Recall report: distributors, shops and shipments reached by a lot
+6. Recall status: distributors that must be told, and the state of each notice
+7. Goods that shipped while they were in quarantine
+8. Quarantine register
+9. Mass balance per lot: received vs used vs remaining
+
+Supporting queries: 10. allergens per pack (own and inherited through rework); 11. mixed pallets (packs from more than one batch). Part D runs 9 constraint tests that must each print PASS.
+
 ### Difficult cases covered by the sample data
  
 - One lot split across several batches, and one batch using two lots of the same ingredient
@@ -64,46 +71,54 @@ Beyond the database, we designed how the factory's database would become a real 
 
 The document covers the services and table ownership, the architecture diagram, how the forward trace is answered, six design patterns (API Gateway, Database per Service, Publish-Subscribe, Composite, Strategy, State), the critical recall flow and what happens when a service is down, security roles, and the assumptions. All diagrams are draw.io files, exported as .png.
 
-Everything is in `system_design/`: start with `system_design/README.md` and `system_design/System_Design.docx`. The tables the design adds to the core schema (`recall_event`, `quarantine_action`, `recall_notice`, `genealogy_link`) are written and tested in `system_design/sql/`.
+Everything is in `system_design/`: start with `system_design/README.md` and `system_design/System_Design.docx`. The recall tables the design relies on (`recall_event`, `quarantine_action`, `recall_notice`) are part of the core schema; the design adds only `genealogy_link`, written and tested in `system_design/sql/`.
 
 ## Repository layout
- 
+
 ```
 food-factory-lot-genealogy/
 |-- README.md
 |-- docs/
-|   |-- solution.md                 problem, entities, relationships, design decisions
-|   |-- interview.md                client questions and assumptions
-|   |-- problems_log.md             problems met and how they were fixed
-|   |-- normalization.md            raw forms walked to 3NF
-|   |-- change_request_template.md  impact template for new business rules
-|   |-- sources.md                  references
-|   `-- er/                         conceptual and logical diagrams
-|-- system_design/                  system-design document, diagrams, tested SQL
+|   |-- solution.md                  problem, assumptions, entities, relationships, design decisions
+|   |-- interview.md                 14 client questions and assumptions
+|   |-- normalization.md             two raw forms walked from UNF to 3NF
+|   |-- problems_log.md              12 problems met and how they were fixed
+|   |-- change_request_template.md   impact template for a new business rule
+|   |-- sources.md                   tools and references used
+|   |-- member1_solution.md          module detail: suppliers and lots
+|   |-- recipes_allergens_solution.md  module detail: recipes and allergens
+|   |-- m3_production_solution.md    module detail: production
+|   |-- M4_distribution_solution.md  module detail: distribution
+|   `-- er/
+|       |-- Full_Food_Factory_ERD.drawio / .png   full E-R diagram, all 22 tables
+|       `-- *_ERD.drawio / .png      diagram per module
 |-- sql/
-|   |-- 01_schema.sql               DDL with keys and constraints
-|   |-- 02_load_data.sql            sample data
-|   `-- 03_queries.sql              traceability queries
-`-- output/                         saved query results
+|   |-- 01_schema.sql                DDL: 22 tables, keys, constraints, triggers
+|   |-- 02_load_data.sql             sample data with the awkward cases
+|   `-- 03_queries.sql               11 queries + 9 constraint tests
+|-- output/
+|   |-- 01_load_log.txt              fresh-database load log
+|   |-- 03_queries_output.txt        saved results of every query and test
+|   `-- member_tests/                earlier per-module test runs
+`-- system_design/                   bonus: design document, diagrams, genealogy_link SQL
 ```
- 
+
 ## How to run
- 
-Requires PostgreSQL 14+.
- 
+
+Requires PostgreSQL 14+ (tested on 16).
+
 ```bash
 createdb foodfactory
-psql foodfactory -f sql/01_schema.sql
-psql foodfactory -f sql/02_load_data.sql
-psql foodfactory -f sql/03_queries.sql | tee output/queries_output.txt
+psql -v ON_ERROR_STOP=1 foodfactory -f sql/01_schema.sql
+psql -v ON_ERROR_STOP=1 foodfactory -f sql/02_load_data.sql
+psql -v ON_ERROR_STOP=1 foodfactory -f sql/03_queries.sql > output/03_queries_output.txt 2>&1
 ```
- 
+
 Run all three scripts, in order, on a fresh database before merging changes to `main`.
- 
+
 ## Conventions
- 
+
 - snake_case names, singular table names, `<table>_id` primary keys
 - Every table has a primary key, and foreign keys and constraints are explicit
 - Changes go through pull requests reviewed by someone other than the author
 - Anything taken from an outside source is listed in `docs/sources.md`
- 

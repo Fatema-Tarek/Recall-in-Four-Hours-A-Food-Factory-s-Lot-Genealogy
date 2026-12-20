@@ -1,99 +1,329 @@
+-- =====================================================================
+-- 03_queries.sql  -  queries that prove the model works
+-- Run after 01_schema.sql and 02_load_data.sql:
+--     psql -d <db> -f sql/03_queries.sql > output/03_queries_output.txt
+-- Values you can change for a demo are marked  <-- PARAM
+--
+-- PART A  The four queries required for Idea 1          (Q1 - Q4)
+-- PART B  Recall, quarantine and traceability checks    (Q5 - Q9)
+-- PART C  Supporting queries                            (Q10 - Q11)
+-- PART D  Constraint tests: bad data must be refused    (T1 - T9)
+-- =====================================================================
 
--- QUERY 1: Display all ingredient lots with suppliers
+\pset footer on
 
-SELECT
-    l.lot_id,
-    s.supplier_name,
-    i.ingredient_name,
-    l.supplier_lot_code,
-    l.manufacturing_date,
-    l.expiry_date
-FROM ingredient_lot l
-JOIN supplier s
-    ON l.supplier_id = s.supplier_id
-JOIN ingredient i
-    ON l.ingredient_id = i.ingredient_id
-ORDER BY l.lot_id;
+\echo ''
+\echo '########## PART A: REQUIRED QUERIES ##########'
 
+\echo '================ Q1  FORWARD TRACE: pallets containing flour from lot L ================'
+-- Lot -> batches that used it -> every batch its dough was reworked into
+-- (recursive, so rework of rework is followed) -> packs -> pallets.
+-- Pallets a pack was later moved off are kept: the pack was on them,
+-- so they must be checked too (see still_on_this_pallet).
+-- Expected for lot 4 (FL-003): PL-06, PL-07, PL-08, PL-09 (B-008/B-009 via rework
+-- from B-007), PL-10, PL-12 and PL-13 (pack P-B-012-03 moved PL-12 -> PL-13).
+WITH RECURSIVE affected_batch AS (
+    SELECT u.production_batch_id, 0 AS rework_depth
+    FROM batch_lot_usage u
+    JOIN ingredient_lot l ON l.lot_id = u.lot_id
+    JOIN ingredient i     ON i.ingredient_id = l.ingredient_id
+    WHERE u.lot_id = 4                          -- <-- PARAM lot L
+      AND i.ingredient_name = 'Flour'
+    UNION
+    SELECT r.target_batch_id, ab.rework_depth + 1
+    FROM affected_batch ab
+    JOIN batch_rework r ON r.source_batch_id = ab.production_batch_id
+)
+SELECT p.pallet_code,
+       b.batch_code,
+       MIN(ab.rework_depth) AS reached_via_rework_steps,
+       BOOL_OR(pp.removed_date IS NULL) AS still_on_this_pallet
+FROM affected_batch ab
+JOIN production_batch b ON b.production_batch_id = ab.production_batch_id
+JOIN pack pk            ON pk.production_batch_id = ab.production_batch_id
+JOIN pallet_pack pp     ON pp.pack_id = pk.pack_id
+JOIN pallet p           ON p.pallet_id = pp.pallet_id
+GROUP BY p.pallet_code, b.batch_code
+ORDER BY p.pallet_code, b.batch_code;
 
--- QUERY 2: Total received quantity per lot
+\echo '================ Q2  BACKWARD TRACE: all lots that went into pack P ================'
+-- Expected for P-B-003-01: lots 1, 3, 5, 11 directly, and lot 14 (hazelnuts)
+-- only through rework B-001 -> B-002 -> B-003.
+-- Pack -> its batch -> every earlier batch reworked into it (recursive) -> lots.
+WITH RECURSIVE source_batch AS (
+    SELECT pk.production_batch_id, 0 AS rework_depth
+    FROM pack pk
+    WHERE pk.pack_code = 'P-B-003-01'           -- <-- PARAM pack P
+    UNION
+    SELECT r.source_batch_id, sb.rework_depth + 1
+    FROM source_batch sb
+    JOIN batch_rework r ON r.target_batch_id = sb.production_batch_id
+)
+SELECT l.lot_id,
+       l.supplier_lot_code,
+       i.ingredient_name,
+       s.supplier_name,
+       b.batch_code AS used_in_batch,
+       CASE WHEN sb.rework_depth = 0 THEN 'direct'
+            ELSE 'via rework (' || sb.rework_depth || ' step)' END AS how
+FROM source_batch sb
+JOIN production_batch b ON b.production_batch_id = sb.production_batch_id
+JOIN batch_lot_usage u  ON u.production_batch_id = sb.production_batch_id
+JOIN ingredient_lot l   ON l.lot_id = u.lot_id
+JOIN ingredient i       ON i.ingredient_id = l.ingredient_id
+JOIN supplier s         ON s.supplier_id = l.supplier_id
+ORDER BY sb.rework_depth, i.ingredient_name, l.lot_id;
 
-SELECT
-    l.lot_id,
-    l.supplier_lot_code,
-    SUM(r.received_quantity) AS total_received_quantity
-FROM ingredient_lot l
-JOIN lot_receipt r
-    ON l.lot_id = r.lot_id
-GROUP BY
-    l.lot_id,
-    l.supplier_lot_code
-ORDER BY l.lot_id;
-
-
-
--- QUERY 3: Lots received in multiple deliveries
-
-SELECT
-    lot_id,
-    COUNT(receipt_id) AS number_of_receipts,
-    SUM(received_quantity) AS total_received
-FROM lot_receipt
-GROUP BY lot_id
-HAVING COUNT(receipt_id) > 1
-ORDER BY lot_id;
-
-
--- QUERY 4: Lots expiring within the next 90 days
-
-SELECT
-    lot_id,
-    supplier_lot_code,
-    expiry_date
-FROM ingredient_lot
-WHERE expiry_date BETWEEN CURRENT_DATE
-                      AND CURRENT_DATE + INTERVAL '90 days'
-ORDER BY expiry_date;
-
-
--- QUERY 5: Total received quantity per ingredient
-
-SELECT
-    i.ingredient_name,
-    SUM(r.received_quantity) AS total_received
-FROM ingredient i
-JOIN ingredient_lot l
-    ON i.ingredient_id = l.ingredient_id
-JOIN lot_receipt r
-    ON l.lot_id = r.lot_id
-GROUP BY
-    i.ingredient_id,
-    i.ingredient_name
-ORDER BY total_received DESC;
-
-
-
--- =====================================================
--- Q3 (project query 3, recipes and allergens):
--- Recipes that use a given allergen, per version
--- Change 'Nuts' to test another allergen.
--- DISTINCT is needed: Chocolate Biscuit has two ingredients
--- containing Milk (Cocoa Powder, Milk Powder), which would
--- otherwise repeat the same version twice.
--- =====================================================
-
-SELECT DISTINCT
-    r.recipe_name,
-    rv.version_number,
-    a.allergen_name
+\echo '================ Q3  Recipes that use a given allergen, per version ================'
+-- DISTINCT: one version can hold two ingredients with the same allergen
+-- (Cocoa Powder and Milk Powder both carry Milk).
+-- Expected for Nuts: Chocolate Biscuit v2 only (v1 had none) and Hazelnut Biscuit v1.
+SELECT DISTINCT r.recipe_name, rv.version_number, rv.effective_from, rv.effective_to,
+       a.allergen_name
 FROM recipe r
-JOIN recipe_version rv
-    ON r.recipe_id = rv.recipe_id
-JOIN recipe_ingredient ri
-    ON rv.version_id = ri.version_id
-JOIN ingredient_allergen ia
-    ON ri.ingredient_id = ia.ingredient_id
-JOIN allergen a
-    ON ia.allergen_id = a.allergen_id
-WHERE a.allergen_name = 'Nuts'
+JOIN recipe_version rv      ON rv.recipe_id = r.recipe_id
+JOIN recipe_ingredient ri   ON ri.version_id = rv.version_id
+JOIN ingredient_allergen ia ON ia.ingredient_id = ri.ingredient_id
+JOIN allergen a             ON a.allergen_id = ia.allergen_id
+WHERE a.allergen_name = 'Nuts'                  -- <-- PARAM allergen
 ORDER BY r.recipe_name, rv.version_number;
+
+\echo '================ Q4  Total rework quantity per batch (in and out) ================'
+-- rework_in  = dough this batch received from earlier batches
+-- rework_out = dough this batch gave to later batches
+-- LEFT JOINs keep batches with no rework (shown as 0).
+SELECT b.batch_code,
+       b.production_date,
+       COALESCE(rin.qty, 0)  AS rework_in_kg,
+       COALESCE(rout.qty, 0) AS rework_out_kg
+FROM production_batch b
+LEFT JOIN (SELECT target_batch_id, SUM(rework_quantity) AS qty
+           FROM batch_rework GROUP BY target_batch_id) rin
+       ON rin.target_batch_id = b.production_batch_id
+LEFT JOIN (SELECT source_batch_id, SUM(rework_quantity) AS qty
+           FROM batch_rework GROUP BY source_batch_id) rout
+       ON rout.source_batch_id = b.production_batch_id
+ORDER BY b.production_date, b.batch_code;
+
+\echo ''
+\echo '########## PART B: RECALL, QUARANTINE AND TRACEABILITY ##########'
+
+\echo '================ Q5  RECALL REPORT for lot L: distributors, shops, shipments ================'
+-- Everything a contaminated lot reached, for the four-hour answer.
+-- Expected for lot 4: 8 shipments to 4 distributors.
+WITH RECURSIVE affected_batch AS (
+    SELECT production_batch_id FROM batch_lot_usage WHERE lot_id = 4   -- <-- PARAM lot L
+    UNION
+    SELECT r.target_batch_id
+    FROM affected_batch ab JOIN batch_rework r ON r.source_batch_id = ab.production_batch_id
+)
+SELECT d.distributor_name,
+       COALESCE(sh.shop_name, '(distributor stock)') AS shop,
+       s.shipment_code,
+       s.ship_date,
+       COUNT(DISTINCT pp.pack_id) AS packs_affected
+FROM affected_batch ab
+JOIN pack pk         ON pk.production_batch_id = ab.production_batch_id
+JOIN pallet_pack pp  ON pp.pack_id = pk.pack_id AND pp.shipment_id IS NOT NULL
+JOIN shipment s      ON s.shipment_id = pp.shipment_id
+JOIN distributor d   ON d.distributor_id = s.distributor_id
+LEFT JOIN shop sh    ON sh.shop_id = s.shop_id
+GROUP BY d.distributor_name, sh.shop_name, s.shipment_code, s.ship_date
+ORDER BY s.ship_date;
+
+\echo '================ Q6  Recall status: distributors to notify and their notice state ================'
+-- Distributors are found from the core genealogy of the recalled lot,
+-- then matched with recall_notice. NOT NOTIFIED would be a gap.
+-- Expected for recall 1 (lot 1): Delta Trade ACKNOWLEDGED,
+-- Nile Distribution ACKNOWLEDGED, Upper Egypt Foods SENT (2 attempts).
+WITH RECURSIVE affected_batch AS (
+    SELECT u.production_batch_id
+    FROM recall_event re JOIN batch_lot_usage u ON u.lot_id = re.lot_id
+    WHERE re.recall_id = 1                      -- <-- PARAM recall
+    UNION
+    SELECT r.target_batch_id
+    FROM affected_batch ab JOIN batch_rework r ON r.source_batch_id = ab.production_batch_id
+),
+affected_distributor AS (
+    SELECT DISTINCT d.distributor_id, d.distributor_name, d.phone
+    FROM affected_batch ab
+    JOIN pack pk        ON pk.production_batch_id = ab.production_batch_id
+    JOIN pallet_pack pp ON pp.pack_id = pk.pack_id AND pp.shipment_id IS NOT NULL
+    JOIN shipment s     ON s.shipment_id = pp.shipment_id
+    JOIN distributor d  ON d.distributor_id = s.distributor_id
+)
+SELECT ad.distributor_name, ad.phone,
+       COALESCE(n.channel, '-') AS channel,
+       COALESCE(n.delivery_status, 'NOT NOTIFIED') AS notice_status,
+       n.attempts, n.sent_at, n.acknowledged_at
+FROM affected_distributor ad
+LEFT JOIN recall_notice n ON n.distributor_id = ad.distributor_id AND n.recall_id = 1
+ORDER BY ad.distributor_name;
+
+\echo '================ Q7  Goods that SHIPPED WHILE IN QUARANTINE ================'
+-- A quarantine on a lot or batch covers every pack made from it, also through
+-- rework; on a pallet it covers the packs that sat on it.
+-- Expected: 6 rows, all quarantine 2 (batch B-013, held 4 Aug - 20 Aug):
+-- 3 packs of B-013 in SH-014 and 3 packs of B-014 (reworked dough) in SH-015.
+-- Lot 1 (quarantined after its goods had left) and PL-15 (never shipped) give no rows.
+WITH RECURSIVE q_batches(quarantine_id, batch_id) AS (
+    SELECT quarantine_id, production_batch_id
+    FROM quarantine_action WHERE production_batch_id IS NOT NULL
+    UNION
+    SELECT q.quarantine_id, u.production_batch_id
+    FROM quarantine_action q JOIN batch_lot_usage u ON u.lot_id = q.lot_id
+    UNION
+    SELECT qb.quarantine_id, r.target_batch_id
+    FROM q_batches qb JOIN batch_rework r ON r.source_batch_id = qb.batch_id
+),
+q_packs(quarantine_id, pack_id) AS (
+    SELECT qb.quarantine_id, p.pack_id
+    FROM q_batches qb JOIN pack p ON p.production_batch_id = qb.batch_id
+    UNION
+    SELECT quarantine_id, pack_id FROM quarantine_action WHERE pack_id IS NOT NULL
+    UNION
+    SELECT q.quarantine_id, pp.pack_id
+    FROM quarantine_action q JOIN pallet_pack pp ON pp.pallet_id = q.pallet_id
+)
+SELECT q.quarantine_id, q.placed_date, q.released_date,
+       pk.pack_code, s.shipment_code, s.ship_date
+FROM quarantine_action q
+JOIN q_packs qp     ON qp.quarantine_id = q.quarantine_id
+JOIN pack pk        ON pk.pack_id = qp.pack_id
+JOIN pallet_pack pp ON pp.pack_id = pk.pack_id AND pp.shipment_id IS NOT NULL
+JOIN shipment s     ON s.shipment_id = pp.shipment_id
+WHERE s.ship_date > q.placed_date
+  AND (q.released_date IS NULL OR s.ship_date < q.released_date)
+ORDER BY q.quarantine_id, s.ship_date, pk.pack_code;
+
+\echo '================ Q8  Quarantine register: what is held, and since when ================'
+SELECT q.quarantine_id,
+       CASE WHEN q.lot_id IS NOT NULL THEN 'LOT ' || l.supplier_lot_code
+            WHEN q.production_batch_id IS NOT NULL THEN 'BATCH ' || b.batch_code
+            WHEN q.pack_id IS NOT NULL THEN 'PACK ' || pk.pack_code
+            ELSE 'PALLET ' || p.pallet_code END AS held_item,
+       q.reason, q.placed_date,
+       COALESCE(q.released_date::text, 'still held') AS released,
+       COALESCE('recall ' || q.recall_id, '-') AS linked_recall
+FROM quarantine_action q
+LEFT JOIN ingredient_lot l    ON l.lot_id = q.lot_id
+LEFT JOIN production_batch b  ON b.production_batch_id = q.production_batch_id
+LEFT JOIN pack pk             ON pk.pack_id = q.pack_id
+LEFT JOIN pallet p            ON p.pallet_id = q.pallet_id
+ORDER BY q.placed_date;
+
+\echo '================ Q9  Mass balance per lot: received vs used vs remaining (kg) ================'
+-- Every kg received must be used or still in stock; g are converted to kg.
+-- Expected: MP-002 never used; no lot has negative remaining.
+SELECT l.lot_id, l.supplier_lot_code, i.ingredient_name,
+       COALESCE(rc.received, 0)                         AS received_kg,
+       ROUND(COALESCE(us.used, 0), 3)                  AS used_kg,
+       ROUND(COALESCE(rc.received, 0) - COALESCE(us.used, 0), 3) AS remaining_kg,
+       CASE WHEN us.used IS NULL THEN 'never used' ELSE '' END AS note
+FROM ingredient_lot l
+JOIN ingredient i ON i.ingredient_id = l.ingredient_id
+LEFT JOIN (SELECT lot_id, SUM(received_quantity) AS received
+           FROM lot_receipt GROUP BY lot_id) rc ON rc.lot_id = l.lot_id
+LEFT JOIN (SELECT lot_id,
+                  SUM(CASE unit WHEN 'g' THEN quantity_used / 1000 ELSE quantity_used END) AS used
+           FROM batch_lot_usage GROUP BY lot_id) us ON us.lot_id = l.lot_id
+ORDER BY l.lot_id;
+
+\echo ''
+\echo '########## PART C: SUPPORTING QUERIES PER AREA ##########'
+
+\echo '================ Q10 Allergens per pack, own recipe + inherited through rework ================'
+-- Expected: packs of B-002, B-003 inherit Nuts from B-001 dough; B-009 inherits
+-- Nuts and Soy from B-007; B-015 inherits Nuts from B-014.
+WITH RECURSIVE pack_batch AS (
+    SELECT pk.pack_id, pk.pack_code, pk.production_batch_id, 0 AS depth
+    FROM pack pk
+    UNION
+    SELECT pb.pack_id, pb.pack_code, r.source_batch_id, pb.depth + 1
+    FROM pack_batch pb JOIN batch_rework r ON r.target_batch_id = pb.production_batch_id
+),
+pack_allergen AS (
+    SELECT pb.pack_id, pb.pack_code, a.allergen_name, MIN(pb.depth) AS depth
+    FROM pack_batch pb
+    JOIN production_batch b     ON b.production_batch_id = pb.production_batch_id
+    JOIN recipe_ingredient ri   ON ri.version_id = b.version_id
+    JOIN ingredient_allergen ia ON ia.ingredient_id = ri.ingredient_id
+    JOIN allergen a             ON a.allergen_id = ia.allergen_id
+    GROUP BY pb.pack_id, pb.pack_code, a.allergen_name
+)
+-- One row per pack: own allergens and the ones that came in with reworked dough.
+SELECT pack_code,
+       STRING_AGG(allergen_name, ', ' ORDER BY allergen_name) FILTER (WHERE depth = 0) AS own_recipe,
+       STRING_AGG(allergen_name, ', ' ORDER BY allergen_name) FILTER (WHERE depth > 0) AS inherited_via_rework
+FROM pack_allergen
+GROUP BY pack_id, pack_code
+ORDER BY pack_id;
+
+\echo '================ Q11 Mixed pallets: packs from more than one batch on a pallet now ================'
+SELECT p.pallet_code,
+       COUNT(DISTINCT pk.production_batch_id) AS batches,
+       STRING_AGG(DISTINCT b.batch_code, ', ') AS batch_codes
+FROM pallet p
+JOIN pallet_pack pp     ON pp.pallet_id = p.pallet_id AND pp.removed_date IS NULL
+JOIN pack pk            ON pk.pack_id = pp.pack_id
+JOIN production_batch b ON b.production_batch_id = pk.production_batch_id
+-- Expected: PL-02 (B-001, B-002) and PL-13 (B-012, B-013)
+GROUP BY p.pallet_code
+HAVING COUNT(DISTINCT pk.production_batch_id) > 1
+ORDER BY p.pallet_code;
+
+\echo ''
+\echo '########## PART D: CONSTRAINT TESTS (every test must print PASS) ##########'
+-- Each bad statement runs in its own sub-transaction, so nothing is left behind.
+DO $$
+DECLARE refused boolean;
+BEGIN
+    refused := false;
+    BEGIN INSERT INTO pallet_pack VALUES (15, 1, '2026-09-02', NULL, NULL);
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T1 pack on two pallets at once: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T1'; END IF;
+
+    refused := false;
+    BEGIN UPDATE pallet_pack SET shipment_id = 1 WHERE pallet_id = 15;
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T2 shipped before put on pallet: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T2'; END IF;
+
+    refused := false;
+    BEGIN UPDATE pallet_pack SET shipment_id = 2 WHERE pallet_id = 1;
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T3 pack on a shipment that does not carry its pallet: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T3'; END IF;
+
+    refused := false;
+    BEGIN INSERT INTO batch_rework (source_batch_id, target_batch_id, rework_quantity, rework_date)
+          VALUES (3, 3, 1, DATE '2026-02-05');
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T4 batch reworked into itself: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T4'; END IF;
+
+    refused := false;
+    BEGIN INSERT INTO batch_rework (source_batch_id, target_batch_id, rework_quantity, rework_date)
+          VALUES (3, 1, 1, DATE '2026-02-05');
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T5 rework into an earlier batch: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T5'; END IF;
+
+    refused := false;
+    BEGIN INSERT INTO batch_lot_usage (production_batch_id, lot_id, quantity_used, unit)
+          VALUES (1, 4, 1000, 'kg');
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T6 lot used beyond what was received: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T6'; END IF;
+
+    refused := false;
+    BEGIN UPDATE recall_event SET status = 'TRACED', closed_date = NULL WHERE recall_id = 2;
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T7 closed recall reopened: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T7'; END IF;
+
+    refused := false;
+    BEGIN UPDATE recall_event SET status = 'CLOSED', closed_date = DATE '2026-03-05' WHERE recall_id = 1;
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T8 recall closed before every distributor confirmed: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T8'; END IF;
+
+    refused := false;
+    BEGIN INSERT INTO quarantine_action (lot_id, pallet_id, reason, placed_date)
+          VALUES (1, 1, 'two targets', DATE '2026-04-01');
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T9 quarantine with two targets: %', SQLERRM; END;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T9'; END IF;
+END $$;

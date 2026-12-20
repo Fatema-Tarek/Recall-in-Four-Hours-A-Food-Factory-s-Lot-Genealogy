@@ -44,12 +44,12 @@
              2 | 2026-08-04  | 2026-08-20    | P-B-014-03 | SH-015        | 2026-08-13
 (6 rows)
 
-NOTICE:  PASS F1: Recall 2: cannot go from CLOSED to TRACED
-NOTICE:  PASS F2: Recall 1: a distributor has not confirmed yet
-NOTICE:  PASS F3: Recall 3: cannot go from OPENED to NOTIFIED
-NOTICE:  PASS F4: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
-NOTICE:  PASS F5: duplicate key value violates unique constraint "uq_link_event"
-NOTICE:  PASS F6: new row for relation "genealogy_link" violates check constraint "chk_link_edge"
-NOTICE:  PASS F7: new row for relation "recall_notice" violates check constraint "chk_notice_sent"
+psql:06_system_design_queries.sql:237: NOTICE:  PASS F1: Recall 2: cannot go from CLOSED to TRACED
+psql:06_system_design_queries.sql:237: NOTICE:  PASS F2: Recall 1: a distributor has not confirmed yet
+psql:06_system_design_queries.sql:237: NOTICE:  PASS F3: Recall 3: cannot go from OPENED to NOTIFIED
+psql:06_system_design_queries.sql:237: NOTICE:  PASS F4: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
+psql:06_system_design_queries.sql:237: NOTICE:  PASS F5: duplicate key value violates unique constraint "uq_link_event"
+psql:06_system_design_queries.sql:237: NOTICE:  PASS F6: new row for relation "genealogy_link" violates check constraint "chk_link_edge"
+psql:06_system_design_queries.sql:237: NOTICE:  PASS F7: new row for relation "recall_notice" violates check constraint "chk_notice_sent"
 DO
 INSERT 0 0
