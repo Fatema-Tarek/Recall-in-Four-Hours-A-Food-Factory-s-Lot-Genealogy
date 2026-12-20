@@ -30,6 +30,10 @@ VALUES
     ('Hazelnuts', 'kg');
 
 
+-- Lots and their receipts are loaded in one transaction: the 'at least one receipt'
+-- check on ingredient_lot runs at COMMIT.
+BEGIN;
+
 -- =====================================
 -- 3. INGREDIENT LOTS (15 LOTS)
 -- =====================================
@@ -97,6 +101,8 @@ VALUES
     (14, '2026-01-30', 65.000),
 
     (15, '2026-03-01', 90.000);
+
+COMMIT;
 
 
 -- Recipes and allergens data is loaded in one transaction: the 'at least one ingredient'

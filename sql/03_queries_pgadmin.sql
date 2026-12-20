@@ -7,7 +7,7 @@
 -- PART A  The four queries required for Idea 1          (Q1 - Q4)
 -- PART B  Recall, quarantine and traceability checks    (Q5 - Q9)
 -- PART C  Supporting queries                            (Q10 - Q12)
--- PART D  Constraint tests: bad data must be refused    (T1 - T10)
+-- PART D  Constraint tests: bad data must be refused    (T1 - T12)
 -- =====================================================================
 
 
@@ -357,4 +357,24 @@ BEGIN
     EXCEPTION WHEN others THEN
         IF SQLERRM <> 'T10 rollback' THEN RAISE; END IF;
     END;
+
+    -- T11: a lot registered without any receipt (interview Q4).
+    -- The check is deferred to COMMIT, so the test asks for it now with SET CONSTRAINTS.
+    refused := false;
+    BEGIN
+        INSERT INTO ingredient_lot (supplier_id, ingredient_id, supplier_lot_code, manufacturing_date, expiry_date)
+        VALUES (1, 1, 'T11-NO-RECEIPT', DATE '2026-09-01', DATE '2027-09-01');
+        SET CONSTRAINTS trg_lot_has_receipt IMMEDIATE;
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T11 lot without a receipt: %', SQLERRM; END;
+    SET CONSTRAINTS trg_lot_has_receipt DEFERRED;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T11'; END IF;
+
+    -- T12: deleting the only receipt of a lot (lot 2 has exactly one).
+    refused := false;
+    BEGIN
+        DELETE FROM lot_receipt WHERE lot_id = 2;
+        SET CONSTRAINTS trg_lot_last_receipt IMMEDIATE;
+    EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T12 last receipt of a lot deleted: %', SQLERRM; END;
+    SET CONSTRAINTS trg_lot_last_receipt DEFERRED;
+    IF NOT refused THEN RAISE EXCEPTION 'FAIL T12'; END IF;
 END $$;

@@ -73,6 +73,41 @@ CREATE TABLE lot_receipt (
 );
 
 
+-- Rule (interview Q4): every ingredient lot must have at least one receipt.
+-- A foreign key cannot force this, because the lot is inserted before its first
+-- receipt. So the check is deferred to COMMIT: insert the lot and its receipt(s)
+-- in one transaction (BEGIN; ...; COMMIT;). A second trigger stops anyone from
+-- deleting (or moving away) the last receipt of a lot.
+
+CREATE FUNCTION check_lot_has_receipt() RETURNS trigger AS $$
+DECLARE
+    v_lot INTEGER;
+BEGIN
+    IF TG_TABLE_NAME = 'ingredient_lot' THEN
+        v_lot := NEW.lot_id;
+    ELSE
+        v_lot := OLD.lot_id;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM ingredient_lot WHERE lot_id = v_lot)
+       AND NOT EXISTS (SELECT 1 FROM lot_receipt WHERE lot_id = v_lot) THEN
+        RAISE EXCEPTION 'Ingredient lot % must have at least one receipt', v_lot;
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE CONSTRAINT TRIGGER trg_lot_has_receipt
+    AFTER INSERT ON ingredient_lot
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION check_lot_has_receipt();
+
+CREATE CONSTRAINT TRIGGER trg_lot_last_receipt
+    AFTER DELETE OR UPDATE OF lot_id ON lot_receipt
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION check_lot_has_receipt();
+
+
 -- =====================================================
 -- MODULE: RECIPES AND ALLERGENS
 -- (references ingredient, which is owned by M1)
