@@ -1,6 +1,6 @@
 # Problems Faced Log
 At least 5 real problems. For each: what went wrong, why, how we fixed it, and what we learned.
-Problems 1-6 are from production (M3), 7-8 from distribution (M4), 9-12 from merging the modules.
+Problems 1-6 are from production (M3), 7-8 from distribution (M4), 9-12 from merging the modules, 13 from the rework-cycle check.
 
 
 ## Problem 1: A batch can use many lots and a lot can feed many batches
@@ -75,6 +75,9 @@ Problems 1-6 are from production (M3), 7-8 from distribution (M4), 9-12 from mer
 - How we fixed it: Q1 keeps every pallet the pack was on and shows `still_on_this_pallet`; Q11 (mixed pallets now) is the one that filters on current rows.
 - What we learned: In a recall, "was ever there" matters more than "is there now".
 
-## Open limitation (not solved, and why)
-A rework cycle on the same day (A→B and B→A, both dated the same day) passes the date rule. The data never does this and recursive queries should use UNION, not UNION ALL, to stay safe.
+## Problem 13: A rework cycle on the same day was accepted
+- What went wrong: The rework trigger only checked `source_date <= rework_date <= target_date`. Two batches produced on the same day could be linked both ways (A→B and B→A), so the dough logically flows in a circle. The recursive traces still terminate because they use UNION, not UNION ALL, but the stored data would be wrong.
+- Why: A rule that compares two dates cannot see a path through other rows. A cycle closes through rows the trigger never looks at.
+- How we fixed it: `check_rework_dates` now also walks `batch_rework` with a recursive CTE, starting from the new target, and refuses the row when it can already reach the new source. Self-rework stays with the CHECK `chk_rework_not_self`, and an UPDATE ignores the row being changed so it does not block itself. Test T10 (two batches on the same day, linked both ways) was added to PART D and must print PASS.
+- What we learned: Date ordering stops the obvious cycles, but "no cycles" is a property of the whole graph, so it has to be checked as a graph and not row by row.
 

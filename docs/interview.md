@@ -42,7 +42,7 @@
 
 **Question:** Which measurement units are used for ingredient quantities? Can production consume more than the available quantity of an ingredient lot?
 
-**Assumption:** Ingredient quantities are recorded in kilograms (kg). The system does not allow the factory to record consumption greater than the available quantity of an ingredient lot. Every receipt and consumption operation must have a positive quantity.
+**Assumption:** Ingredient quantities are recorded in kilograms (kg); a recipe line or batch usage line may be entered in grams (g), and the database converts g to kg when it checks stock. The system does not allow the factory to record consumption greater than the available quantity of an ingredient lot. Every receipt and consumption operation must have a positive quantity.
 
 ---
 

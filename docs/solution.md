@@ -3,7 +3,7 @@
 
 This is the main solution document. Each module also has a longer file with all attributes and its own teach-back:
 `member1_solution.md` (suppliers and lots), `recipes_allergens_solution.md`, `m3_production_solution.md`, `M4_distribution_solution.md`.
-The full E-R diagram is `er/Full_Food_Factory_ERD.drawio.png`. Normalization is in `normalization.md`.
+The conceptual E-R diagram is `er/Conceptual_ERD.drawio.png`. The logical model (3NF, primary and foreign keys, all 22 tables) is `er/Full_Food_Factory_ERD.drawio.png`. Normalization is in `normalization.md`.
 
 ---
 
@@ -142,7 +142,7 @@ The 14 questions and the assumption we made for each are in `interview.md`. The 
 | Shop linked through the shipment | `shop.distributor_id` | A shop can be served by several distributors. |
 | One `quarantine_action` table with four nullable targets and a CHECK "exactly one" | Four quarantine tables | One register, one query; the CHECK stops two targets in one row. |
 | Recall status as a column with a trigger that allows only OPENED → TRACED → NOTIFIED → CLOSED | Free text status | A recall cannot be closed while a distributor has not confirmed. |
-| Triggers for rules that look at other tables (batch inside version dates, ingredient in recipe, lot not expired, no over-use, rework forward in time, pack shipped after palletized) | Checks only in the application | CHECK sees one row only; the database must refuse bad data on its own. |
+| Triggers for rules that look at other tables (batch inside version dates, ingredient in recipe, lot not expired, no over-use, rework forward in time and never closing a cycle, pack shipped after palletized) | Checks only in the application | CHECK sees one row only; the database must refuse bad data on its own. |
 | Traces computed with recursive CTEs on the core tables | Storing a flat "lot → pallet" table | A stored copy can drift; recursion follows rework chains of any length. (The bonus design adds a copy, `genealogy_link`, and checks it against the core.) |
 | Surrogate integer keys, natural keys kept UNIQUE | Natural composite keys everywhere | Short foreign keys; codes can still be searched. |
 | `ON DELETE RESTRICT` on every foreign key | `CASCADE` | Traceability history must never disappear by accident. |
@@ -154,12 +154,15 @@ The 14 questions and the assumption we made for each are in `interview.md`. The 
 | Deliverable | File |
 |---|---|
 | Client questions and assumptions | `docs/interview.md` |
-| Conceptual E-R diagram (all 22 tables) | `docs/er/Full_Food_Factory_ERD.drawio.png` (source `Full_Food_Factory_ERD.drawio`); module diagrams in `docs/er/` |
+| Conceptual E-R diagram: entities, main attributes, relationships with cardinality | `docs/er/Conceptual_ERD.drawio.png` (source `Conceptual_ERD.drawio`) |
+| Logical model: 3NF tables with PK and FK, all 22 tables | `docs/er/Full_Food_Factory_ERD.drawio.png` (source `Full_Food_Factory_ERD.drawio`); module diagrams in `docs/er/` |
 | Normalization of two raw forms, UNF → 3NF | `docs/normalization.md` |
 | DDL with keys and constraints | `sql/01_schema.sql` |
 | Sample data with awkward cases | `sql/02_load_data.sql` |
-| 11 queries + 9 constraint tests | `sql/03_queries.sql` |
+| 12 queries + 10 constraint tests | `sql/03_queries.sql` (psql), `sql/03_queries_pgadmin.sql` (pgAdmin) |
 | Saved outputs | `output/01_load_log.txt`, `output/03_queries_output.txt` |
-| Problems faced (12) | `docs/problems_log.md` |
+| Problems faced (13) | `docs/problems_log.md` |
 | Change request template | `docs/change_request_template.md` |
 | Sources | `docs/sources.md` |
+
+The two diagrams answer two different questions. The conceptual one is the model as the client sees it: entity classes, their main attributes, and the relationships with must/may and one/one-or-more. Every many-to-many link is drawn directly there, with no junction tables: a lot is used in many batches, dough of a batch is reworked into later batches, a recipe version uses many ingredients, an ingredient carries many allergens, a pack sits on pallets over time, and a pallet travels in shipments. The junction tables that carry the quantities (`batch_lot_usage`, `batch_rework`, `recipe_ingredient`, `ingredient_allergen`, `pallet_pack`, `shipment_pallet`) are the answer to the second question, the logical model in 3NF, and they appear only in `Full_Food_Factory_ERD`.
