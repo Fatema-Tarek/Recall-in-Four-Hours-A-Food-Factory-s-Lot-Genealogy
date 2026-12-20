@@ -36,7 +36,7 @@ This is hard because the real flow is not a straight line:
 | Distribution (shops) | shop |
 | Recall and quarantine | recall_event, quarantine_action, recall_notice |
  
-### Queries the database answers (`sql/03_queries.sql`)
+### Queries the database answers (`sql/03_queries.sql`, 12 queries)
 
 Required for Idea 1:
 1. Forward trace: all pallets containing flour from lot L, including through rework chains
@@ -51,7 +51,7 @@ Recall, quarantine and traceability:
 8. Quarantine register
 9. Mass balance per lot: received vs used vs remaining
 
-Supporting queries: 10. allergens per pack (own and inherited through rework); 11. mixed pallets (packs from more than one batch). Part D runs 9 constraint tests that must each print PASS.
+Supporting queries: 10. allergens per pack (own and inherited through rework); 11. mixed pallets (packs from more than one batch); 12. top supplier by number of affected pallets. Part D runs 10 constraint tests that must each print PASS.
 
 ### Difficult cases covered by the sample data
  
@@ -82,7 +82,7 @@ food-factory-lot-genealogy/
 |   |-- solution.md                  problem, assumptions, entities, relationships, design decisions
 |   |-- interview.md                 14 client questions and assumptions
 |   |-- normalization.md             two raw forms walked from UNF to 3NF
-|   |-- problems_log.md              12 problems met and how they were fixed
+|   |-- problems_log.md              13 problems met and how they were fixed
 |   |-- change_request_template.md   impact template for a new business rule
 |   |-- sources.md                   tools and references used
 |   |-- member1_solution.md          module detail: suppliers and lots
@@ -90,12 +90,14 @@ food-factory-lot-genealogy/
 |   |-- m3_production_solution.md    module detail: production
 |   |-- M4_distribution_solution.md  module detail: distribution
 |   `-- er/
-|       |-- Full_Food_Factory_ERD.drawio / .png   full E-R diagram, all 22 tables
+|       |-- Conceptual_ERD.drawio / .png          conceptual E-R diagram: entities, attributes, relationships
+|       |-- Full_Food_Factory_ERD.drawio / .png   logical model, 3NF with PK/FK, all 22 tables
 |       `-- *_ERD.drawio / .png      diagram per module
 |-- sql/
 |   |-- 01_schema.sql                DDL: 22 tables, keys, constraints, triggers
 |   |-- 02_load_data.sql             sample data with the awkward cases
-|   `-- 03_queries.sql               11 queries + 9 constraint tests
+|   |-- 03_queries.sql               12 queries + 10 constraint tests (psql)
+|   `-- 03_queries_pgadmin.sql       same queries without psql \echo lines (for pgAdmin)
 |-- output/
 |   |-- 01_load_log.txt              fresh-database load log
 |   |-- 03_queries_output.txt        saved results of every query and test
@@ -114,7 +116,29 @@ psql -v ON_ERROR_STOP=1 foodfactory -f sql/02_load_data.sql
 psql -v ON_ERROR_STOP=1 foodfactory -f sql/03_queries.sql > output/03_queries_output.txt 2>&1
 ```
 
-Run all three scripts, in order, on a fresh database before merging changes to `main`.
+Run all three scripts, in order, on a fresh database before merging changes to `main`. In pgAdmin use `sql/03_queries_pgadmin.sql` instead of `03_queries.sql`.
+
+## Team
+
+| Name | Student ID |
+|------|-----------|
+| Sara Mohamed Abdelhamid | 931230133 |
+| Sama Osama Mohamed Yunes | 931230144 |
+| Shahd Mohamed Fouad | 931230154 |
+| Fatema Tarek Ibn Ziad Mohamad | 931230210 |
+| Maryam Ayman Ali Ahmed | 931230297 |
+| Shahd Mamdouh Mohamed Hassan | 931250532 |
+
+## Modules
+
+| # | Module | Tables | Cross-cutting job | Owner |
+|---|--------|--------|-------------------|-------|
+| M1 | Suppliers and ingredient lots | supplier, ingredient, ingredient_lot, lot_receipt | Repo owner, interview questions, assumptions | Maryam Ayman |
+| M2 | Recipes and allergens | recipe, recipe_version, recipe_ingredient, allergen, ingredient_allergen | Normalization | Fatema Tarek |
+| M3 | Production | production_batch, batch_lot_usage, batch_rework, pack | Problems-faced log | Shahd Mamdouh |
+| M4 | Distribution | distributor, shop, pallet, pallet_pack, shipment, shipment_pallet | Sample data and load script | Sara Mohamed |
+| M5 | Recall and quarantine | recall_event, quarantine_action, recall_notice | Queries and saved outputs | Sama Osama |
+| M6 | Integration | whole picture | Solution doc, E-R diagram, surprise-change prep | Shahd Mohamed |
 
 ## Conventions
 
