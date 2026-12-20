@@ -27,4 +27,4 @@ psql -v ON_ERROR_STOP=1 mydb -f system_design/sql/05_recall_and_genealogy_data.s
 psql mydb -f system_design/sql/06_system_design_queries.sql      # F1 to F7 must print PASS, query C returns 0 rows
 ```
 
-`sql/system_design_queries_output.txt` is the saved result. `diagrams/Recall_ERD.drawio` shows the four recall and traceability tables.
+`system_design/sql/system_design_queries_output.txt` is the saved result. `diagrams/Recall_ERD.drawio` shows the four recall and traceability tables.
