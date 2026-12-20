@@ -1,8 +1,9 @@
 # Solution Document
 **Idea 1: Recall in Four Hours: A Food Factory's Lot Genealogy**
 
-This is the main solution document. Each module also has a longer file with all attributes and its own teach-back:
-`member1_solution.md` (suppliers and lots), `recipes_allergens_solution.md`, `m3_production_solution.md`, `M4_distribution_solution.md`.
+This is the main solution document. Each module also has its own file with the entity details, the relationships and the design decisions:
+`member1_solution.md` (suppliers and lots), `recipes_allergens_solution.md`, `m3_production_solution.md`, `M4_distribution_solution.md`, `m5_recall_solution.md`.
+One of them also carries a teach-back, with the questions the member expects and short answers: section 8 of `recipes_allergens_solution.md`.
 The conceptual E-R diagram is `er/Conceptual_ERD.drawio.png`. The logical model (3NF, primary and foreign keys, all 22 tables) is `er/Full_Food_Factory_ERD.drawio.png`. Normalization is in `normalization.md`.
 
 ---
