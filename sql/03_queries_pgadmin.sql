@@ -6,8 +6,8 @@
 --
 -- PART A  The four queries required for Idea 1          (Q1 - Q4)
 -- PART B  Recall, quarantine and traceability checks    (Q5 - Q9)
--- PART C  Supporting queries                            (Q10 - Q11)
--- PART D  Constraint tests: bad data must be refused    (T1 - T9)
+-- PART C  Supporting queries                            (Q10 - Q12)
+-- PART D  Constraint tests: bad data must be refused    (T1 - T10)
 -- =====================================================================
 
 
@@ -254,6 +254,26 @@ GROUP BY p.pallet_code
 HAVING COUNT(DISTINCT pk.production_batch_id) > 1
 ORDER BY p.pallet_code;
 
+-- Q12
+-- Top supplier by number of affected pallets: for every supplier, the pallets that
+-- hold any pack made (directly or through rework chains) from one of its lots.
+WITH RECURSIVE affected_batch(lot_id, production_batch_id) AS (
+    SELECT lot_id, production_batch_id FROM batch_lot_usage
+    UNION
+    SELECT ab.lot_id, r.target_batch_id
+    FROM affected_batch ab JOIN batch_rework r ON r.source_batch_id = ab.production_batch_id
+)
+SELECT s.supplier_name,
+       COUNT(DISTINCT pp.pallet_id) AS affected_pallets
+FROM affected_batch ab
+JOIN ingredient_lot l ON l.lot_id = ab.lot_id
+JOIN supplier s       ON s.supplier_id = l.supplier_id
+JOIN pack pk          ON pk.production_batch_id = ab.production_batch_id
+JOIN pallet_pack pp   ON pp.pack_id = pk.pack_id
+GROUP BY s.supplier_name
+ORDER BY affected_pallets DESC, s.supplier_name;
+
+
 -- Each bad statement runs in its own sub-transaction, so nothing is left behind.
 DO $$
 DECLARE refused boolean;
@@ -306,4 +326,35 @@ BEGIN
           VALUES (1, 1, 'two targets', DATE '2026-04-01');
     EXCEPTION WHEN others THEN refused := true; RAISE NOTICE 'PASS T9 quarantine with two targets: %', SQLERRM; END;
     IF NOT refused THEN RAISE EXCEPTION 'FAIL T9'; END IF;
+
+    -- T10: two batches produced on the same day, dough recorded both ways (A -> B and B -> A).
+    -- The date rule allows it (the dates are equal), so the cycle check must refuse it.
+    -- The two test batches are thrown away again at the end of this block.
+    BEGIN
+        refused := false;
+        INSERT INTO production_batch (batch_code, version_id, production_date)
+        SELECT 'T10-A', version_id, DATE '2026-09-15' FROM production_batch WHERE batch_code = 'B-015';
+        INSERT INTO production_batch (batch_code, version_id, production_date)
+        SELECT 'T10-B', version_id, DATE '2026-09-15' FROM production_batch WHERE batch_code = 'B-015';
+
+        INSERT INTO batch_rework (source_batch_id, target_batch_id, rework_quantity, rework_date)
+        SELECT a.production_batch_id, b.production_batch_id, 1, DATE '2026-09-15'
+        FROM production_batch a, production_batch b
+        WHERE a.batch_code = 'T10-A' AND b.batch_code = 'T10-B';
+
+        BEGIN
+            INSERT INTO batch_rework (source_batch_id, target_batch_id, rework_quantity, rework_date)
+            SELECT b.production_batch_id, a.production_batch_id, 1, DATE '2026-09-15'
+            FROM production_batch a, production_batch b
+            WHERE a.batch_code = 'T10-A' AND b.batch_code = 'T10-B';
+        EXCEPTION WHEN others THEN
+            refused := true;
+            RAISE NOTICE 'PASS T10 rework cycle on the same day: %', SQLERRM;
+        END;
+
+        IF NOT refused THEN RAISE EXCEPTION 'FAIL T10'; END IF;
+        RAISE EXCEPTION 'T10 rollback';        -- drop the two test batches again
+    EXCEPTION WHEN others THEN
+        IF SQLERRM <> 'T10 rollback' THEN RAISE; END IF;
+    END;
 END $$;

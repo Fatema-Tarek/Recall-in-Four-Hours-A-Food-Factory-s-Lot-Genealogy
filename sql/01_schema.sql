@@ -352,17 +352,50 @@ CREATE TABLE batch_rework (
     CONSTRAINT chk_rework_not_self CHECK (source_batch_id <> target_batch_id)
 );
 
--- Rule: dough can only move forward in time (stops most rework cycles).
+-- Rule: dough can only move forward in time, and the links may never form a cycle.
+-- The date rule alone stops most cycles, but two batches produced on the same day
+-- could be linked both ways (A -> B and B -> A). The recursive traces still
+-- terminate (they use UNION, not UNION ALL), but the data would be wrong, so the
+-- trigger also looks for a path that already leads from the new target back to
+-- the new source. Self-rework is refused earlier by chk_rework_not_self.
 CREATE FUNCTION check_rework_dates() RETURNS trigger AS $$
 DECLARE
     s_date DATE;
     t_date DATE;
+    v_skip_source INTEGER;   -- on UPDATE: the row being changed, so it does not block itself
+    v_skip_target INTEGER;
+    v_cycle BOOLEAN;
 BEGIN
     SELECT production_date INTO s_date FROM production_batch WHERE production_batch_id = NEW.source_batch_id;
     SELECT production_date INTO t_date FROM production_batch WHERE production_batch_id = NEW.target_batch_id;
     IF NOT (s_date <= NEW.rework_date AND NEW.rework_date <= t_date) THEN
         RAISE EXCEPTION 'Rework date % must be between source batch date % and target batch date %',
             NEW.rework_date, s_date, t_date;
+    END IF;
+
+    IF NEW.source_batch_id <> NEW.target_batch_id THEN
+        IF TG_OP = 'UPDATE' THEN
+            v_skip_source := OLD.source_batch_id;
+            v_skip_target := OLD.target_batch_id;
+        END IF;
+
+        -- everything the new target batch can already reach through rework
+        WITH RECURSIVE reachable(batch_id) AS (
+            SELECT NEW.target_batch_id
+            UNION
+            SELECT r.target_batch_id
+            FROM reachable rc
+            JOIN batch_rework r ON r.source_batch_id = rc.batch_id
+            WHERE v_skip_source IS NULL
+               OR NOT (r.source_batch_id = v_skip_source AND r.target_batch_id = v_skip_target)
+        )
+        SELECT EXISTS (SELECT 1 FROM reachable WHERE batch_id = NEW.source_batch_id)
+        INTO v_cycle;
+
+        IF v_cycle THEN
+            RAISE EXCEPTION 'Rework % -> % is refused: batch % can already reach batch % through rework',
+                NEW.source_batch_id, NEW.target_batch_id, NEW.target_batch_id, NEW.source_batch_id;
+        END IF;
     END IF;
     RETURN NEW;
 END;
