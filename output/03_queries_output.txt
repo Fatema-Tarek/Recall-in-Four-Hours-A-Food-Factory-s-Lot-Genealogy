@@ -195,14 +195,16 @@
 
 
 ########## PART D: CONSTRAINT TESTS (every test must print PASS) ##########
-psql:sql/03_queries.sql:388: NOTICE:  PASS T1 pack on two pallets at once: duplicate key value violates unique constraint "uq_pack_current_pallet"
-psql:sql/03_queries.sql:388: NOTICE:  PASS T2 shipped before put on pallet: Pack 44 cannot be shipped (2026-02-04) before it was palletized
-psql:sql/03_queries.sql:388: NOTICE:  PASS T3 pack on a shipment that does not carry its pallet: insert or update on table "pallet_pack" violates foreign key constraint "fk_pallet_pack_shipment"
-psql:sql/03_queries.sql:388: NOTICE:  PASS T4 batch reworked into itself: new row for relation "batch_rework" violates check constraint "chk_rework_not_self"
-psql:sql/03_queries.sql:388: NOTICE:  PASS T5 rework into an earlier batch: Rework date 2026-02-05 must be between source batch date 2026-02-05 and target batch date 2026-02-02
-psql:sql/03_queries.sql:388: NOTICE:  PASS T6 lot used beyond what was received: Lot 4: usage would exceed the quantity received by 2026-02-02
-psql:sql/03_queries.sql:388: NOTICE:  PASS T7 closed recall reopened: Recall 2: cannot go from CLOSED to TRACED
-psql:sql/03_queries.sql:388: NOTICE:  PASS T8 recall closed before every distributor confirmed: Recall 1: a distributor has not confirmed yet
-psql:sql/03_queries.sql:388: NOTICE:  PASS T9 quarantine with two targets: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
-psql:sql/03_queries.sql:388: NOTICE:  PASS T10 rework cycle on the same day: Rework 17 -> 16 is refused: batch 16 can already reach batch 17 through rework
+psql:sql/03_queries.sql:408: NOTICE:  PASS T1 pack on two pallets at once: duplicate key value violates unique constraint "uq_pack_current_pallet"
+psql:sql/03_queries.sql:408: NOTICE:  PASS T2 shipped before put on pallet: Pack 44 cannot be shipped (2026-02-04) before it was palletized
+psql:sql/03_queries.sql:408: NOTICE:  PASS T3 pack on a shipment that does not carry its pallet: insert or update on table "pallet_pack" violates foreign key constraint "fk_pallet_pack_shipment"
+psql:sql/03_queries.sql:408: NOTICE:  PASS T4 batch reworked into itself: new row for relation "batch_rework" violates check constraint "chk_rework_not_self"
+psql:sql/03_queries.sql:408: NOTICE:  PASS T5 rework into an earlier batch: Rework date 2026-02-05 must be between source batch date 2026-02-05 and target batch date 2026-02-02
+psql:sql/03_queries.sql:408: NOTICE:  PASS T6 lot used beyond what was received: Lot 4: usage would exceed the quantity received by 2026-02-02
+psql:sql/03_queries.sql:408: NOTICE:  PASS T7 closed recall reopened: Recall 2: cannot go from CLOSED to TRACED
+psql:sql/03_queries.sql:408: NOTICE:  PASS T8 recall closed before every distributor confirmed: Recall 1: a distributor has not confirmed yet
+psql:sql/03_queries.sql:408: NOTICE:  PASS T9 quarantine with two targets: new row for relation "quarantine_action" violates check constraint "chk_quarantine_one_target"
+psql:sql/03_queries.sql:408: NOTICE:  PASS T10 rework cycle on the same day: Rework 17 -> 16 is refused: batch 16 can already reach batch 17 through rework
+psql:sql/03_queries.sql:408: NOTICE:  PASS T11 lot without a receipt: Ingredient lot 16 must have at least one receipt
+psql:sql/03_queries.sql:408: NOTICE:  PASS T12 last receipt of a lot deleted: Ingredient lot 2 must have at least one receipt
 DO
