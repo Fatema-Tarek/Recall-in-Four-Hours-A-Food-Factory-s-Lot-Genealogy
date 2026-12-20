@@ -89,6 +89,7 @@ food-factory-lot-genealogy/
 |   |-- recipes_allergens_solution.md  module detail: recipes and allergens
 |   |-- m3_production_solution.md    module detail: production
 |   |-- M4_distribution_solution.md  module detail: distribution
+|   |-- m5_recall_solution.md        module detail: recall and quarantine
 |   `-- er/
 |       |-- Conceptual_ERD.drawio / .png          conceptual E-R diagram: entities, attributes, relationships
 |       |-- Full_Food_Factory_ERD.drawio / .png   logical model, 3NF with PK/FK, all 22 tables
@@ -102,12 +103,14 @@ food-factory-lot-genealogy/
 |   |-- 01_load_log.txt              fresh-database load log
 |   |-- 03_queries_output.txt        saved results of every query and test
 |   `-- member_tests/                earlier per-module test runs
+|-- scripts/
+|   `-- load_log.sh                  runs the three SQL files on a fresh database and writes output/01_load_log.txt
 `-- system_design/                   bonus: design document, diagrams, genealogy_link SQL
 ```
 
 ## How to run
 
-Requires PostgreSQL 14+ (tested on 16).
+Requires PostgreSQL 14+ (tested on 16) with the contrib package, because `sql/01_schema.sql` creates the `btree_gist` extension: on Ubuntu/Debian install `postgresql-contrib`, on macOS with Homebrew it is already included.
 
 ```bash
 createdb foodfactory
@@ -117,6 +120,8 @@ psql -v ON_ERROR_STOP=1 foodfactory -f sql/03_queries.sql > output/03_queries_ou
 ```
 
 Run all three scripts, in order, on a fresh database before merging changes to `main`. In pgAdmin use `sql/03_queries_pgadmin.sql` instead of `03_queries.sql`.
+
+`scripts/load_log.sh [database-name]` does the same run on a database it creates itself, then rewrites `output/01_load_log.txt` with the date, the PostgreSQL version and the row count of every table. Run it before committing so the log is always real output.
 
 ## Team
 
