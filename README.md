@@ -51,7 +51,7 @@ Recall, quarantine and traceability:
 8. Quarantine register
 9. Mass balance per lot: received vs used vs remaining
 
-Supporting queries: 10. allergens per pack (own and inherited through rework); 11. mixed pallets (packs from more than one batch); 12. top supplier by number of affected pallets. Part D runs 10 constraint tests that must each print PASS.
+Supporting queries: 10. allergens per pack (own and inherited through rework); 11. mixed pallets (packs from more than one batch); 12. top supplier by number of affected pallets. Part D runs 12 constraint tests that must each print PASS.
 
 ### Difficult cases covered by the sample data
  
@@ -97,7 +97,7 @@ food-factory-lot-genealogy/
 |-- sql/
 |   |-- 01_schema.sql                DDL: 22 tables, keys, constraints, triggers
 |   |-- 02_load_data.sql             sample data with the awkward cases
-|   |-- 03_queries.sql               12 queries + 10 constraint tests (psql)
+|   |-- 03_queries.sql               12 queries + 12 constraint tests (psql)
 |   `-- 03_queries_pgadmin.sql       same queries without psql \echo lines (for pgAdmin)
 |-- output/
 |   |-- 01_load_log.txt              fresh-database load log
