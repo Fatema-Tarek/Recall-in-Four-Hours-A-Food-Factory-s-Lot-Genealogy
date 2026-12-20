@@ -161,9 +161,7 @@ All foreign keys use `ON DELETE RESTRICT`: recipe history and allergen links are
 
 ---
 
-## 8. Teach-back
-
-### Answers to the preparation questions
+## 8. Answers to the preparation questions
 
 1. **Why recipe_version instead of storing everything in recipe?** A recipe changes, but past batches must keep their old formula. Versions let a batch point to the exact one.
 2. **Why recipe_ingredient?** A version has many ingredients and an ingredient is used in many versions (many-to-many). The intersection table also holds quantity and unit, which belong to the pair.
@@ -173,11 +171,3 @@ All foreign keys use `ON DELETE RESTRICT`: recipe history and allergen links are
 6. **How can a recipe change affect allergen traceability?** Adding Hazelnuts in version 2 adds Nuts to that version only. Batches of version 1 and version 3 do not contain Nuts; batches of version 2 do.
 7. **Why preserve old versions?** A recall or complaint about an old batch must be answered with the formula used on that day, not today's formula.
 
-### Quiz for the other members
-
-1. Which table must a production batch reference to know its recipe? (recipe_version)
-2. Chocolate Biscuit has versions 1, 2, 3. Which of them contain Nuts? (only version 2)
-3. Why does Q3 use DISTINCT? (a version with two milk-containing ingredients would appear twice)
-4. Sugar has no allergen. Is there a row for it in ingredient_allergen? (no)
-5. Why is ON DELETE RESTRICT used? (to protect history)
-6. A new allergen "Sesame" is needed. What changes in the database? (one new row in `allergen`, no new column)
