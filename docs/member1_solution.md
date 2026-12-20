@@ -229,6 +229,10 @@ Every ingredient lot must have at least one receipt record.
 
 The factory must maintain a record of when each ingredient lot was received and the quantity delivered. A lot cannot be considered received without a recorded receipt transaction.
 
+**How the database enforces it:**
+
+A foreign key only makes every receipt point to an existing lot; it cannot make a lot have a receipt, because the lot is inserted first. So `sql/01_schema.sql` uses two deferred constraint triggers that run at COMMIT: `trg_lot_has_receipt` (a new lot must have a receipt by the end of the transaction) and `trg_lot_last_receipt` (the last receipt of a lot cannot be deleted or moved to another lot). The lot and its first receipt are therefore inserted in one transaction (`BEGIN; ... COMMIT;`), as in `sql/02_load_data.sql`. Tests T11 and T12 in `sql/03_queries.sql` prove it.
+
 ---
 
 ## 7. Assumptions

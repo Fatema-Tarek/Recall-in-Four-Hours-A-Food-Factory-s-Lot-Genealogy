@@ -122,7 +122,7 @@ The 14 questions and the assumption we made for each are in `interview.md`. The 
 19. Each quarantine action **may** belong to **one** recall. Each recall **may** have **one or more** quarantine actions.
 20. Each recall notice **must** be for **exactly one** recall and **exactly one** distributor. Each recall **may** have **one or more** notices, and each distributor **may** receive **one or more** notices.
 
-"Must have one or more" on the parent side (3, 4, 5, 9, 15, 16) cannot be forced by a foreign key, because the parent row is inserted first. Line 5 is checked by a deferred trigger at COMMIT; the others are guaranteed by the load script.
+"Must have one or more" on the parent side (3, 4, 5, 9, 15, 16) cannot be forced by a foreign key, because the parent row is inserted first. Lines 3 (a lot must have a receipt) and 5 (a version must have an ingredient line) are checked by deferred triggers at COMMIT (tests T11 and T12 for line 3); the others are guaranteed by the load script.
 
 ---
 
@@ -160,7 +160,7 @@ The 14 questions and the assumption we made for each are in `interview.md`. The 
 | Normalization of two raw forms, UNF → 3NF | `docs/normalization.md` |
 | DDL with keys and constraints | `sql/01_schema.sql` |
 | Sample data with awkward cases | `sql/02_load_data.sql` |
-| 12 queries + 10 constraint tests | `sql/03_queries.sql` (psql), `sql/03_queries_pgadmin.sql` (pgAdmin) |
+| 12 queries + 12 constraint tests | `sql/03_queries.sql` (psql), `sql/03_queries_pgadmin.sql` (pgAdmin) |
 | Saved outputs | `output/01_load_log.txt`, `output/03_queries_output.txt` |
 | Problems faced (13) | `docs/problems_log.md` |
 | Change request template | `docs/change_request_template.md` |
